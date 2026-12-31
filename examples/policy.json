@@ -1,0 +1,7 @@
+{
+  "allowed_tools": ["fetch_invoice", "pay_invoice"],
+  "max_calls": {"pay_invoice": 1},
+  "no_duplicates": ["pay_invoice"],
+  "arg_types": {"pay_invoice": {"invoice_id": "str", "amount": "float"}},
+  "final_state": {"status": "paid"}
+}
