@@ -67,10 +67,31 @@ class Recorder:
         self.trace = Trace()
 
     def tool(self, fn: Tool) -> Tool:
-        @functools.wraps(fn)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
+        """Wrap a sync or async tool."""
+
+        def start(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Call:
             call = Call(fn.__name__, _bind(fn, args, kwargs))
             self.trace.calls.append(call)
+            return call
+
+        if inspect.iscoroutinefunction(fn):
+
+            @functools.wraps(fn)
+            async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
+                call = start(args, kwargs)
+                try:
+                    result = await fn(*args, **kwargs)
+                except Exception as exc:
+                    call.error = f"{type(exc).__name__}: {exc}"
+                    raise
+                call.result = _jsonable(result)
+                return result
+
+            return async_wrapper
+
+        @functools.wraps(fn)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            call = start(args, kwargs)
             try:
                 result = fn(*args, **kwargs)
             except Exception as exc:
@@ -99,8 +120,9 @@ class Replayer:
         self.mismatches: list[str] = []
 
     def tool(self, fn: Tool) -> Tool:
-        @functools.wraps(fn)
-        def wrapper(*args: Any, **kwargs: Any) -> Any:
+        """Stand in for a sync or async tool without ever running it."""
+
+        def answer(args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
             call = Call(fn.__name__, _bind(fn, args, kwargs))
             index = len(self.trace.calls)
             self.trace.calls.append(call)
@@ -114,6 +136,18 @@ class Replayer:
             if expected.error:
                 raise ReplayedError(expected.error)
             return expected.result
+
+        if inspect.iscoroutinefunction(fn):
+
+            @functools.wraps(fn)
+            async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
+                return answer(args, kwargs)
+
+            return async_wrapper
+
+        @functools.wraps(fn)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            return answer(args, kwargs)
 
         return wrapper
 

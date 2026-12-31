@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import pytest
@@ -98,3 +99,18 @@ def test_cli_exit_codes(tmp_path, capsys):
     assert main(["diff", str(a), str(b)]) == 1
     p.write_text('{"max_cals": {}}')
     assert main(["check", str(a), "--policy", str(p)]) == 2
+
+
+def test_async_tools_record_and_replay():
+    async def lookup(key: str) -> str:
+        return key.upper()
+
+    async def forbidden(key: str) -> str:
+        raise AssertionError("real tool must not run during replay")
+
+    forbidden.__name__ = "lookup"
+    recorder = Recorder()
+    assert asyncio.run(recorder.tool(lookup)("a")) == "A"
+    replayer = Replayer(recorder.trace)
+    assert asyncio.run(replayer.tool(forbidden)("a")) == "A"
+    replayer.finish()

@@ -46,10 +46,19 @@ agentguard diff baseline.json candidate.json          # 0 same, 1 different
 Policy keys: `allowed_tools`, `max_calls`, `no_duplicates`, `arg_types`, `final_state`.
 See [examples/policy.json](examples/policy.json).
 
+## How it works
+
+```mermaid
+flowchart LR
+    A[Agent] --> R[Recorder] --> T[(trace.json)]
+    T --> P[Replayer: recorded answers only]
+    T --> C[Policy check] --> CI[Exit code for CI]
+```
+
 ## Limitations
 
-- Synchronous tools only; async tools are not supported yet.
-- Replay expects calls in the recorded order.
+- Sync and async tools are supported; generators and streaming results are not.
+- Replay expects calls in the recorded order, so concurrent calls must start in a stable order.
 - Arguments and results must be JSON-serialisable.
 - Redaction only looks at key names (`password`, `token` and similar). Review traces before committing them.
 - Model calls are captured only if you wrap them as tools.
