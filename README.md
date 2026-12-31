@@ -1,5 +1,7 @@
 # AgentGuard
 
+**Status:** complete (v0.1.0)
+
 Catch the day your AI agent starts doing something different, such as paying an invoice twice.
 
 AgentGuard records an agent's tool calls, replays them offline and checks them against a policy. It has no
