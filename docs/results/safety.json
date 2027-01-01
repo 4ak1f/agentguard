@@ -17,12 +17,13 @@
     "sessions": 1290,
     "tool_calls": 88149,
     "unreadable_files": 2,
-    "findings": 42,
+    "findings": 92,
     "would_deny": 0,
-    "would_ask": 42,
+    "would_ask": 92,
     "by_rule": {
+      "discard_work": 81,
       "history_rewrite": 5,
-      "discard_work": 33,
+      "destructive_delete": 2,
       "loop": 2,
       "destructive_script": 2
     }
