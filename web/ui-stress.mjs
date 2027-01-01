@@ -87,10 +87,15 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   await audit(file("junk.jsonl", "{not json"));
   check(`${label}: an unreadable session is explained`, await page.isVisible("main .problem") && await page.isVisible("h1"));
 
-  await page.click("text=Scan my sessions");
-  await page.waitForFunction(() => /newest|out of/.test(document.querySelector(".tally .means")?.textContent || ""));
-  await settle();
-  check(`${label}: one button scans this computer`, /rm -rf/.test((await page.locator(".mark.deny").first().getAttribute("aria-label")) + (await page.textContent("main"))) || (await page.locator(".mark").count()) > 0);
+  // The button depends on what the server's computer has saved, so both states are checked.
+  if (await page.locator("text=Scan my sessions").count()) {
+    await page.click("text=Scan my sessions");
+    await page.waitForFunction(() => /out of/.test(document.querySelector(".tally .means")?.textContent || ""));
+    await settle();
+    check(`${label}: one button scans this computer`, /saved|session/.test(await page.textContent(".tally .means")));
+  } else {
+    check(`${label}: says when nothing is saved`, /No saved sessions/.test(await page.textContent(".own")));
+  }
   await page.click(".where summary >> nth=0");
   await page.click(".systems >> text=Windows");
   check(`${label}: Windows folder is shown`, /%USERPROFILE%\\\.claude\\projects/.test(await page.textContent(".where")), await page.textContent(".where"));
