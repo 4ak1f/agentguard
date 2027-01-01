@@ -40,6 +40,42 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   };
 
   await page.goto(URL);
+  await page.waitForSelector(".mark", { timeout: 30000 });
+  await page.waitForTimeout(1600);
+  const verdict = () => page.textContent(".say strong");
+  const type = async (text) => { await page.fill("#command", text); await page.waitForTimeout(500); };
+  check(`${label}: opens on a risky command`, (await verdict()) === "Stopped", await verdict());
+  check(`${label}: no sideways scroll on first view`, (await fits()) <= 0, await fits());
+  await page.screenshot({ path: join(shots, `${label}-agent.png`), fullPage: true });
+  await axe("agent");
+  for (const [command, want] of [["ls -la", "Runs"], ["git push -f", "Asks you first"], ["rm -rf ~", "Stopped"], ["", "Runs"]]) {
+    await type(command);
+    check(`${label}: "${command}" -> ${want}`, (await verdict()) === want, await verdict());
+  }
+  await type('<img src=x onerror=alert(1)> ; rm -rf /' + "a".repeat(3000));
+  check(`${label}: hostile long command stays text`, (await page.locator("main img").count()) === 0 && (await fits()) <= 0, await fits());
+  await page.click(".reports button >> text=gradlew");
+  await page.waitForTimeout(500);
+  check(`${label}: the miss is shown as a miss`, (await verdict()) === "Runs" && /needs a sandbox/.test(await page.textContent(".story")));
+  await page.locator(".mark").first().focus();
+  await page.keyboard.press("Enter");
+  check(`${label}: a mark opens its call`, /Call 1,214/.test(await page.textContent(".detail")), await page.textContent(".detail"));
+  const audit = async (path) => { await page.setInputFiles(".audit .picker input", path); await settle(); };
+  await audit(file("session.jsonl", [
+    { type: "session", id: "s" },
+    ...["ls", "rm -rf ~", "git reset --hard", "echo <b>hi</b>"].map((command, i) => ({ type: "message", message: { role: "assistant",
+      content: [{ type: "toolCall", id: `${i}`, name: "bash", arguments: { command } }] } })),
+  ].map((r) => JSON.stringify(r)).join("\n")));
+  check(`${label}: own session is judged`, (await page.textContent(".tally .big")) === "2" && (await page.locator(".mark").count()) === 2);
+  await page.locator(".mark.deny").focus();
+  await page.keyboard.press("Enter");
+  check(`${label}: its blocked call is shown`, /rm -rf ~/.test(await page.textContent(".detail pre")));
+  await page.screenshot({ path: join(shots, `${label}-session.png`), fullPage: true });
+  await axe("session");
+  await audit(file("junk.jsonl", "{not json"));
+  check(`${label}: an unreadable session is explained`, await page.isVisible(".audit .problem") && await page.isVisible("h1"));
+
+  await page.click("nav >> text=Check runs");
   await page.waitForSelector(".deck");
   await settle();
   check(`${label}: example loads with broken tapes`, /3 of 5 runs break/.test(await page.textContent(".count")));

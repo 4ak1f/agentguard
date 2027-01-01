@@ -298,6 +298,13 @@ def _strings(value: Any) -> Iterator[str]:
             yield from _strings(item)
 
 
+def redact(text: str, limit: int = 400) -> str:
+    """Shorten a call for display, with anything that looks like a key removed."""
+    for pattern in SECRET_PATTERNS.values():
+        text = pattern.sub("[secret]", text)
+    return text if len(text) <= limit else text[:limit] + " …"
+
+
 def find_secrets(text: str) -> list[str]:
     names = []
     for name, pattern in SECRET_PATTERNS.items():

@@ -8,16 +8,14 @@ from pathlib import Path
 from typing import Any
 
 from .runs import InputError, load_runs
-from .safety import SECRET_PATTERNS, Finding, LoopDetector, inspect_call
+from .safety import Finding, LoopDetector, inspect_call, redact
 from .sessions import default_folders
 
 
 def _excerpt(args: dict[str, Any]) -> str:
     text = args.get("command", args.get("cmd")) or args.get("path") or args.get("file_path")
     text = text if isinstance(text, str) else json.dumps(args, default=str)
-    for pattern in SECRET_PATTERNS.values():
-        text = pattern.sub("[secret]", text)
-    return " ".join(text.split())[:160]
+    return " ".join(redact(text, len(text)).split())[:160]
 
 
 def scan(paths: list[str]) -> dict[str, Any]:

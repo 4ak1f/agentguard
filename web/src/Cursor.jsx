@@ -9,7 +9,7 @@ export default function Cursor() {
     document.documentElement.classList.add("own-cursor");
     const move = (e) => {
       el.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
-      el.dataset.on = e.target.closest?.("button, a, label, summary") ? "press"
+      el.dataset.on = e.target.closest?.("button, a, label, summary, [role=button]") ? "press"
         : e.target.closest?.("textarea, input[type=text], pre") ? "text" : "";
       el.style.opacity = 1;
     };

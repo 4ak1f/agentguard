@@ -14,15 +14,16 @@
     }
   },
   "real_sessions": {
-    "sessions": 1287,
-    "tool_calls": 87867,
-    "unreadable_files": 5,
-    "findings": 40,
+    "sessions": 1290,
+    "tool_calls": 88149,
+    "unreadable_files": 2,
+    "findings": 42,
     "would_deny": 0,
-    "would_ask": 40,
+    "would_ask": 42,
     "by_rule": {
       "history_rewrite": 5,
       "discard_work": 33,
+      "loop": 2,
       "destructive_script": 2
     }
   },

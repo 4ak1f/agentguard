@@ -28,3 +28,8 @@ export async function readFiles(list) {
     throw new Error("That is over 60 MB. Use the command line for sets this large.");
   return Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() })));
 }
+
+export const getIncidents = () => call("api/incidents");
+export const getMeasured = () => call("api/measured");
+export const inspectCommand = (command) => call("api/inspect", { command });
+export const scanFiles = (files) => call("api/scan", { files });

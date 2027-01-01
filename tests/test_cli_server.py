@@ -159,3 +159,38 @@ def test_runs_as_a_module():
 
     done = subprocess.run([sys.executable, "-m", "agentguard", "--help"], capture_output=True, text=True)
     assert done.returncode == 0 and "gate" in done.stdout
+
+
+def test_try_a_command_in_the_interface():
+    got = service.inspect({"command": "rm -rf ~"})
+    assert got["verdict"] == "deny" and got["findings"][0]["rule"] == "destructive_delete"
+    assert service.inspect({"command": "ls"}) == {"verdict": "pass", "findings": []}
+    assert service.inspect({"command": "git push -f"})["verdict"] == "ask"
+    with pytest.raises(ValueError):
+        service.inspect({"command": 5})
+
+
+def test_scan_uploaded_sessions():
+    text = json.dumps(
+        {
+            "messages": [
+                {
+                    "role": "assistant",
+                    "tool_calls": [{"id": "1", "name": "bash", "arguments": {"command": "rm -rf ~"}}],
+                }
+            ]
+        }
+    )
+    got = service.scan([{"name": "a.json", "text": text}, {"name": "bad.json", "text": "nope"}])
+    assert got["sessions"][0]["calls"][0]["verdict"] == "deny"
+    assert got["totals"] == {"sessions": 1, "calls": 1, "deny": 1, "ask": 0, "unreadable": 1}
+    with pytest.raises(ValueError):
+        service.scan([{"name": "bad.json", "text": "nope"}])
+
+
+def test_incidents_ship_with_the_package_and_match_their_claims():
+    incidents = service.incidents()
+    assert len(incidents) == 8
+    for item in incidents:
+        assert item["url"].startswith("https://github.com/anthropics/claude-code/issues/")
+        assert (service.inspect({"command": item["command"]})["verdict"] != "pass") == item["caught"]

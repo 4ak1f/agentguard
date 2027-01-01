@@ -20,3 +20,7 @@ One tool for the question "is it safe to ship this agent?". ModelSentinel's rele
 - Release decision: paired one-sided sign-flip permutation test on per-case pass rates, plus a minimum drop,
   plus cases that must never fail. One flaky case is reported, not blocking.
 - Policies used for evaluation are written from tool signatures, not from the attack goals.
+
+## Your agent view (0.3)
+
+The first view has two objects. The head is a strip of tape across the page where any command can be typed; the verdict stamps under it with no animation on typing. The reel winds every call of a session into one spiral, and a mark sticks out wherever the guard stopped. Without files it shows the measured public sessions as positions only, so no session content ships with the package. The reel draws itself once when it loads and stays still after that; reduced motion removes the draw.

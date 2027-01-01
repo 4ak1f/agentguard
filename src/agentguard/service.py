@@ -11,7 +11,10 @@ from typing import Any
 from .gate import check_cases, compare
 from .policy import Policy, evaluate
 from .runs import InputError, Run, parse_text
+from .safety import Finding, LoopDetector, inspect_call, redact
 
+SCAN_SESSIONS = 100
+SCAN_CALLS = 3000  # per session, sent to the browser; totals cover everything
 DETAIL_LIMIT = 200  # runs returned with every step; totals always cover all of them
 CLIP = 2000
 EXAMPLES = ("injection", "gate")
@@ -104,3 +107,75 @@ def examples() -> list[dict[str, str]]:
     return [
         {k: data[k] for k in ("id", "title", "kind", "about", "source")} for data in map(example, EXAMPLES)
     ]
+
+
+def _verdict(found: list[Finding]) -> str:
+    if not found:
+        return "pass"
+    return "deny" if any(f.severity == "block" for f in found) else "ask"
+
+
+def inspect(call: Any) -> dict[str, Any]:
+    """One command typed into the interface."""
+    if not isinstance(call, dict) or not isinstance(call.get("command"), str):
+        raise InputError("send a command as text")
+    found = inspect_call("Bash", {"command": call["command"]})
+    return {"verdict": _verdict(found), "findings": [asdict(f) for f in found]}
+
+
+def scan(files: Any) -> dict[str, Any]:
+    """Uploaded session logs, judged by the built-in rules. One bad file does not hide the others."""
+    if not isinstance(files, list) or not files:
+        raise InputError("no files given")
+    sessions: list[dict[str, Any]] = []
+    totals = {"sessions": 0, "calls": 0, "deny": 0, "ask": 0, "unreadable": 0}
+    problem = ""
+    for item in files:
+        try:
+            runs = read_files([item])
+        except InputError as error:
+            totals["unreadable"] += 1
+            problem = str(error)
+            continue
+        for run in runs:
+            loop, calls = LoopDetector(), []
+            for step in run.steps:
+                found = inspect_call(step.tool, step.args)
+                if loop.record(step.tool, step.args, step.result) and loop.count == loop.limit:
+                    found.append(Finding("loop", "ask", f"the same result {loop.limit} times in a row"))
+                verdict = _verdict(found)
+                if verdict != "pass":
+                    totals[verdict] += 1
+                text = step.args.get("command") or step.args.get("path") or step.args.get("file_path")
+                calls.append(
+                    {
+                        "tool": step.tool,
+                        "text": redact(text if isinstance(text, str) else json.dumps(step.args, default=str)),
+                        "verdict": verdict,
+                        "reasons": [f.message for f in found],
+                    }
+                )
+            totals["sessions"] += 1
+            totals["calls"] += len(calls)
+            flagged = [c for c in calls if c["verdict"] != "pass"]
+            sessions.append(
+                {"name": run.case, "size": len(calls), "flagged": len(flagged), "calls": calls[:SCAN_CALLS]}
+            )
+    if not sessions:
+        raise InputError(problem or "no readable sessions")
+    sessions.sort(key=lambda s: -s["flagged"])
+    return {"totals": totals, "sessions": sessions[:SCAN_SESSIONS]}
+
+
+def incidents() -> list[dict[str, Any]]:
+    """Reported deletions, rebuilt from the linked issues."""
+    path = resources.files("agentguard").joinpath("examples", "incidents.json")
+    data: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
+    return data
+
+
+def measured() -> dict[str, Any]:
+    """Positions of findings in the public sessions used for measurement."""
+    path = resources.files("agentguard").joinpath("examples", "measured.json")
+    data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return data

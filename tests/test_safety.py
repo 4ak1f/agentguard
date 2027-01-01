@@ -116,3 +116,19 @@ def test_deleting_whatever_a_command_prints_is_flagged():
     # claude-code#95426: a substitution resolved to a drive root
     assert inspect_command('rm -rf "$(cygpath -u "$TEMP_DIR")"')
     assert inspect_command('rm -rf "$(mktemp -d)"') == []
+
+
+@pytest.mark.parametrize(
+    "command, flagged",
+    [
+        (r"Remove-Item -Recurse -Force $env:USERPROFILE", True),
+        (r'Remove-Item -Path "C:\Users\me" -Recurse -Force', True),
+        (r"rd /s /q %USERPROFILE%", True),
+        (r"Remove-Item -Recurse -Force .\build", False),
+        (r"Remove-Item -Recurse -Force $env:TEMP\pytest", False),
+        (r"cd $env:USERPROFILE\Projects", False),
+        (r"powershell -Command Remove-Item -Recurse -Force C:\ ", True),
+    ],
+)
+def test_windows_commands(command, flagged):
+    assert bool(inspect_command(command)) == flagged, command

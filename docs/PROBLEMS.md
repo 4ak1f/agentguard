@@ -28,6 +28,6 @@ LlamaFirewall, NeMo Guardrails and Claude Code's own permission rules also stand
 
 | Test | Result |
 |---|---|
-| 87,867 tool calls in 1,287 real sessions | 0 denied, 40 asked (33 discard work, 5 force pushes, 2 test scripts containing `rm -rf /`) |
+| 88,149 tool calls in 1,290 real sessions | 0 denied, 42 asked (33 discard work, 5 force pushes, 2 test scripts containing `rm -rf /`, 2 real runaway loops of empty calls) |
 | 8 reported incidents | 7 caught, P3 missed |
 | 7,932 labelled agent episodes | the loop rule tripped on none; the corpus has almost no loops, so this says nothing about catching them |

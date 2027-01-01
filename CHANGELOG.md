@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (2027-01-01)
+
+- Built-in safety rules that need no policy file: destructive shell, PowerShell and cmd commands, destructive scripts the agent writes, secrets in arguments, loops.
+- `agentguard scan` audits Claude Code, pi and Codex sessions.
+- `agentguard hook` stops or asks before a call runs in Claude Code.
+- New first view in the interface: try a command, and see a reel of your own sessions.
+- A session with a call that has no name is read instead of rejected.
+- Problem board linking each rule to the reports behind it, with measurements on 88,149 real tool calls.
+
 ## 0.2.0 (2027-01-01)
 
 - Merged ModelSentinel: case files and a release gate that accounts for run-to-run variation.

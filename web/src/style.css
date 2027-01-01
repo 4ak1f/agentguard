@@ -99,3 +99,43 @@ dd { font-size: 1.9rem; font-weight: 700; }
   .reel { width: 40px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Your agent: a command under the tape head, and a reel of real calls */
+.head { margin: 26px calc(-1 * clamp(16px, 4vw, 56px)) 0; padding: 30px clamp(16px, 4vw, 56px) 22px; background: var(--ink); color: var(--label); border-block: 10px solid #4a2d1c; }
+.head label { font: 500 1rem var(--display); }
+.head input { display: block; width: 100%; background: transparent; border: 0; border-bottom: 3px solid #7a5a48; color: var(--label); font: 700 clamp(1.5rem, 5vw, 3.8rem)/1.35 var(--display); padding: 6px 0 8px; }
+.head input:focus-visible { outline: none; box-shadow: none; border-bottom-color: var(--splice); }
+.head.deny input, .head.ask input { border-bottom-color: var(--page); }
+.say { min-height: 3.2em; padding-top: 12px; overflow-wrap: anywhere; }
+.say strong { display: inline-block; font: 700 1.5rem var(--display); margin-right: 12px; padding: 0 10px; transition: background-color 160ms ease, color 160ms ease; }
+.head.deny .say strong { background: var(--page); color: var(--ink); clip-path: var(--cut); }
+.head.ask .say strong { background: var(--label); color: var(--ink); clip-path: var(--cut); }
+.lead { margin-top: 28px; }
+.reports { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.reports li { max-width: 100%; }
+.reports button { border: 2px solid var(--ink); padding: 6px 12px; max-width: 100%; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.reports button:active { transform: scale(0.97); }
+.reports button[aria-pressed="true"] { background: var(--ink); color: var(--label); }
+.reports code { overflow-wrap: anywhere; }
+.reports span { display: inline-block; margin-left: 10px; font: 700 0.9rem var(--display); }
+.reports span:empty { display: none; }
+.story { margin-top: 12px; max-width: 74ch; }
+.story a { color: inherit; font-weight: 600; }
+.audit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(20px, 4vw, 56px); align-items: center; padding: 48px 0 60px; }
+.tally { display: grid; gap: 14px; justify-items: start; min-width: 0; }
+.tally .big { font-size: clamp(4.5rem, 12vw, 10rem); line-height: 0.85; }
+.means { font-size: 1.15rem; max-width: 40ch; }
+.detail { min-height: 6em; width: 100%; }
+.detail h3 { margin-top: 0; }
+.tally .shelf { width: 100%; max-height: 260px; }
+.spool { width: 100%; max-width: 760px; justify-self: center; overflow: visible; }
+.flange { fill: var(--ink); }
+.hub { fill: var(--page); }
+.wound { fill: none; stroke: #8a624c; stroke-width: 15; }
+.mark { cursor: pointer; outline: none; }
+.mark .touch { stroke: transparent; stroke-width: 24; }
+.mark .cut { stroke: var(--label); stroke-width: 7; }
+.mark.deny .cut { stroke: var(--page); stroke-width: 10; }
+.mark.on .cut, .mark:focus-visible .cut { stroke: var(--splice); stroke-width: 18; }
+@media (hover: hover) and (pointer: fine) { .mark:hover .cut { stroke: var(--splice); stroke-width: 14; } }
+@media (max-width: 800px) { .audit { grid-template-columns: minmax(0, 1fr); } .head input { font-size: 1.35rem; } }

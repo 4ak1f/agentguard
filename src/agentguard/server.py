@@ -59,6 +59,10 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if path == "/api/examples":
             self._json(200, service.examples())
+        elif path == "/api/measured":
+            self._json(200, service.measured())
+        elif path == "/api/incidents":
+            self._json(200, service.incidents())
         elif path.startswith("/api/examples/"):
             try:
                 self._json(200, service.example(path.removeprefix("/api/examples/")))
@@ -100,6 +104,10 @@ class Handler(BaseHTTPRequestHandler):
                 result = service.analyze(body.get("files"), body.get("policy", {}))
             elif self.path == "/api/gate":
                 result = service.gate(body.get("baseline"), body.get("candidate"), body.get("options", {}))
+            elif self.path == "/api/inspect":
+                result = service.inspect(body)
+            elif self.path == "/api/scan":
+                result = service.scan(body.get("files"))
             else:
                 self._json(404, {"error": "not found"})
                 return

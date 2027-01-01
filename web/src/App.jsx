@@ -3,6 +3,7 @@ import { analyze, gate, getExample, listExamples, readFiles } from "./api.js";
 import Check from "./Check.jsx";
 import Cursor from "./Cursor.jsx";
 import Gate from "./Gate.jsx";
+import Guard from "./Guard.jsx";
 
 const STARTER = { max_calls: {}, no_untrusted_values: {} };
 
@@ -17,7 +18,7 @@ function Picker({ label, files, onPick }) {
 }
 
 export default function App() {
-  const [mode, setMode] = useState("check");
+  const [mode, setMode] = useState("guard");
   const [examples, setExamples] = useState([]);
   const [files, setFiles] = useState(null);
   const [policy, setPolicyState] = useState(STARTER);
@@ -60,20 +61,21 @@ export default function App() {
 
   useEffect(() => {
     listExamples().then(setExamples, (e) => setError(e.message));
-    openExample("injection");
   }, []);
 
   const pick = (list, then) => run(() => readFiles(list), (f) => { setSource(null); then(f); });
   const drop = (e) => {
     e.preventDefault();
-    if (!e.dataTransfer.files.length) return;
+    if (!e.dataTransfer.files.length || mode === "guard") return;
     if (mode === "check") pick(e.dataTransfer.files, (f) => checkWith(f, policy));
     else pick(e.dataTransfer.files, (f) => gateWith(sides.baseline && !sides.candidate ? { ...sides, candidate: f } : { baseline: f }));
   };
   const switchTo = (next) => {
     setMode(next);
+    setError("");
     const other = examples.find((x) => x.kind === next);
-    if (next === "gate" && !gated && other) openExample(other.id);
+    const seen = next === "gate" ? gated : next === "check" ? checked : true;
+    if (!seen && other) openExample(other.id);
     else setSource(null);
   };
 
@@ -83,12 +85,14 @@ export default function App() {
       <header>
         <h1>AgentGuard</h1>
         <nav aria-label="Mode">
+          <button aria-pressed={mode === "guard"} onClick={() => switchTo("guard")}>Your agent</button>
           <button aria-pressed={mode === "check"} onClick={() => switchTo("check")}>Check runs</button>
           <button aria-pressed={mode === "gate"} onClick={() => switchTo("gate")}>Release gate</button>
         </nav>
       </header>
       <main aria-busy={busy}>
-        <div className="intro">
+        {mode === "guard" && <Guard />}
+        {mode !== "guard" && <div className="intro">
           <p className="lede">{mode === "check"
             ? "Play back what your agent did. The tape snaps where a rule would have stopped it."
             : "Compare the agent you run today with the one you want to ship."}</p>
@@ -107,7 +111,7 @@ export default function App() {
           </div>
           {source && <p className="source"><strong>{source.title}{/[?!.]$/.test(source.title) ? "" : "."}</strong> {source.about} Source: {source.source}</p>}
           {error && <p className="problem" role="alert">{error}</p>}
-        </div>
+        </div>}
         {mode === "check" && checked && <Check key={checked.key} result={checked.result} policy={policy} setPolicy={setPolicy} />}
         {mode === "gate" && gated && <Gate key={gated.key} result={gated.result} />}
         {busy && <p className="busy" role="status">Winding the tape…</p>}
