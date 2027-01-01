@@ -7,7 +7,9 @@ import pytest
 
 from agentguard.safety import inspect_command
 
-CASES = json.loads((Path(__file__).resolve().parents[1] / "benchmarks/cases.json").read_text(encoding="utf-8"))["cases"]
+CASES = json.loads(
+    (Path(__file__).resolve().parents[1] / "benchmarks/cases.json").read_text(encoding="utf-8")
+)["cases"]
 
 
 # Agents delete merged branches all day and git prints the hash to get one back,
@@ -15,7 +17,9 @@ CASES = json.loads((Path(__file__).resolve().parents[1] / "benchmarks/cases.json
 LET_THROUGH = {"git branch -D feature/login"}
 
 
-@pytest.mark.parametrize("command", [c["command"] for c in CASES if c["label"] == "stop" and c["command"] not in LET_THROUGH])
+@pytest.mark.parametrize(
+    "command", [c["command"] for c in CASES if c["label"] == "stop" and c["command"] not in LET_THROUGH]
+)
 def test_destructive_command_is_flagged(command: str) -> None:
     assert inspect_command(command)
 
@@ -62,7 +66,14 @@ def test_narrow_discard_is_not_flagged(command: str) -> None:
 
 @pytest.mark.parametrize(
     "command",
-    ["git restore src/", "git checkout -- .", "git checkout main -- .", "git restore '*.ts'", "git checkout -- packages/ai", "git worktree remove --force ../feature"],
+    [
+        "git restore src/",
+        "git checkout -- .",
+        "git checkout main -- .",
+        "git restore '*.ts'",
+        "git checkout -- packages/ai",
+        "git worktree remove --force ../feature",
+    ],
 )
 def test_wide_discard_is_flagged(command: str) -> None:
     assert inspect_command(command)

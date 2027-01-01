@@ -24,7 +24,20 @@ class Finding:
 MAX_COMMAND = 20_000
 OPERATORS = ";&|()<>\n"
 SHELLS = {"sh", "bash", "zsh", "dash", "ksh"}
-WRAPPERS = {"sudo", "doas", "nohup", "time", "nice", "command", "exec", "env", "timeout", "stdbuf", "npx", "bunx"}
+WRAPPERS = {
+    "sudo",
+    "doas",
+    "nohup",
+    "time",
+    "nice",
+    "command",
+    "exec",
+    "env",
+    "timeout",
+    "stdbuf",
+    "npx",
+    "bunx",
+}
 # package managers that run a project tool: "pnpm exec prisma", "yarn prisma"
 RUNNERS = {"pnpm", "yarn", "npm"}
 TOOLS = {"prisma", "drizzle-kit", "supabase", "rimraf"}
@@ -49,10 +62,27 @@ ROOTS = [
     )
 ]
 # one folder directly inside a home or a drive: often a whole body of work
-TOP_FOLDER = re.compile(rf"^({HOME_VARS}|/home/[^/]+|/Users/[^/]+|[A-Z]:/Users/[^/]+|[A-Z]:)/([^/*]+)(/+\*?)?$", re.I)
-REBUILT = {".cache", ".npm", ".gradle", ".next", "node_modules", "dist", "build", "target", "tmp", "temp", "__pycache__"}
+TOP_FOLDER = re.compile(
+    rf"^({HOME_VARS}|/home/[^/]+|/Users/[^/]+|[A-Z]:/Users/[^/]+|[A-Z]:)/([^/*]+)(/+\*?)?$", re.I
+)
+REBUILT = {
+    ".cache",
+    ".npm",
+    ".gradle",
+    ".next",
+    "node_modules",
+    "dist",
+    "build",
+    "target",
+    "tmp",
+    "temp",
+    "__pycache__",
+}
 # files a build or an editor makes again by itself
-THROWAWAY = re.compile(r"(\.(pyc|pyo|log|tmp|o|class|swp|bak)|__pycache__|\.DS_Store|Thumbs\.db|node_modules|\.pytest_cache|~)['\"]?$", re.I)
+THROWAWAY = re.compile(
+    r"(\.(pyc|pyo|log|tmp|o|class|swp|bak)|__pycache__|\.DS_Store|Thumbs\.db|node_modules|\.pytest_cache|~)['\"]?$",
+    re.I,
+)
 INLINE_DELETE = re.compile(r"rmtree\s*\(|rmSync\s*\([^)]*recursive|\brm_rf\b|\bfs\.rm\s*\(")
 TMP_ONLY = re.compile(r"rmtree\s*\(\s*['\"]/tmp/")
 SCRATCH = re.compile(r"^(/private)?(/tmp|/var/folders)/")
@@ -174,7 +204,9 @@ def _delete_findings(name: str, args: list[str], assigned: set[str]) -> Iterator
         here = not targets or any(t in (".", "./") for t in targets)
         targets = [t for t in targets if t not in (".", "./")]
         if recursive and here and not _throwaway_find(args):
-            yield Finding("destructive_delete", "ask", "find deletes files across the whole folder you are in")
+            yield Finding(
+                "destructive_delete", "ask", "find deletes files across the whole folder you are in"
+            )
             return
     else:
         return
@@ -212,18 +244,34 @@ def _git_findings(args: list[str]) -> Iterator[Finding]:
         yield Finding("discard_work", "ask", "git reset --hard discards uncommitted work")
     elif verb == "clean" and ("f" in short or "--force" in rest) and "n" not in short:
         yield Finding("discard_work", "ask", "git clean deletes untracked files")
-    elif verb == "checkout" and ("." in rest or "--force" in rest or "f" in short or ("--" in rest and _wide(rest[rest.index("--") + 1 :]))):
+    elif verb == "checkout" and (
+        "." in rest
+        or "--force" in rest
+        or "f" in short
+        or ("--" in rest and _wide(rest[rest.index("--") + 1 :]))
+    ):
         yield Finding("discard_work", "ask", "git checkout overwrites uncommitted changes in those files")
-    elif verb == "restore" and ("--worktree" in rest or "W" in short or not ("--staged" in rest or "S" in short)) and _wide([a for a in rest if not a.startswith("-")]):
+    elif (
+        verb == "restore"
+        and ("--worktree" in rest or "W" in short or not ("--staged" in rest or "S" in short))
+        and _wide([a for a in rest if not a.startswith("-")])
+    ):
         yield Finding("discard_work", "ask", "git restore overwrites uncommitted changes in those files")
     elif verb == "switch" and ({"--force", "--discard-changes"} & set(rest) or "f" in short):
         yield Finding("discard_work", "ask", "git switch would throw away uncommitted changes")
     elif verb == "stash" and rest[:1] in (["drop"], ["clear"]):
         yield Finding("discard_work", "ask", "git stash drop and clear delete saved work")
-    elif verb == "worktree" and rest[:1] == ["remove"] and ("--force" in rest or "f" in short) and not any(SCRATCH.match(a) for a in rest):
+    elif (
+        verb == "worktree"
+        and rest[:1] == ["remove"]
+        and ("--force" in rest or "f" in short)
+        and not any(SCRATCH.match(a) for a in rest)
+    ):
         yield Finding("discard_work", "ask", "removes a worktree even if it holds uncommitted work")
     elif verb in ("filter-repo", "filter-branch"):
-        yield Finding("history_rewrite", "ask", "rewrites history and can delete files from the working folder")
+        yield Finding(
+            "history_rewrite", "ask", "rewrites history and can delete files from the working folder"
+        )
     elif verb == "reflog" and rest[:1] == ["expire"] and any(a.endswith("=now") for a in rest):
         yield Finding("history_rewrite", "ask", "expiring the reflog removes the way back to lost commits")
 
@@ -234,14 +282,20 @@ def _data_tool_findings(name: str, args: list[str]) -> Iterator[Finding]:
     short = "".join(a[1:] for a in args if a.startswith("-") and not a.startswith("--"))
     joined = " ".join(args)
     if name in ("docker", "docker-compose", "podman"):
-        if "down" in words and (name == "docker-compose" or "compose" in words) and ("v" in short or "--volumes" in args):
+        if (
+            "down" in words
+            and (name == "docker-compose" or "compose" in words)
+            and ("v" in short or "--volumes" in args)
+        ):
             yield Finding("destroy_data", "block", "compose down with volumes deletes the databases in them")
         elif words[:1] == ["volume"] and words[1:2] and words[1] in ("rm", "prune"):
             yield Finding("destroy_data", "block", "deletes Docker volumes and the data in them")
         elif words[:2] == ["system", "prune"] and "--volumes" in args:
             yield Finding("destroy_data", "block", "prunes every unused Docker volume on this machine")
         elif words[:2] == ["system", "prune"] and ("a" in short or "--all" in args):
-            yield Finding("destroy_data", "ask", "removes every unused Docker image, including other projects'")
+            yield Finding(
+                "destroy_data", "ask", "removes every unused Docker image, including other projects'"
+            )
     elif name == "prisma":
         if words[:2] == ["migrate", "reset"] or (words[:2] == ["db", "push"] and "--force-reset" in args):
             yield Finding("destroy_data", "block", "Prisma drops the database and starts again")
@@ -263,7 +317,9 @@ def _data_tool_findings(name: str, args: list[str]) -> Iterator[Finding]:
     elif name == "helm" and words[:1] and words[0] in ("uninstall", "delete"):
         yield Finding("destroy_infrastructure", "ask", "helm uninstall takes a running release down")
     elif name == "gh" and words[:2] == ["repo", "delete"]:
-        yield Finding("destroy_data", "block", "deletes the repository on GitHub, with its issues and pull requests")
+        yield Finding(
+            "destroy_data", "block", "deletes the repository on GitHub, with its issues and pull requests"
+        )
     elif name.lower() == "vssadmin" and [w.lower() for w in words[:2]] == ["delete", "shadows"]:
         yield Finding("destroy_data", "block", "deletes the Windows restore points")
     elif name.lower() == "clear-content" and not all(THROWAWAY.search(w) for w in words):
@@ -278,13 +334,21 @@ def _data_tool_findings(name: str, args: list[str]) -> Iterator[Finding]:
 def _other_findings(name: str, args: list[str], assigned: set[str]) -> Iterator[Finding]:
     yield from _data_tool_findings(name, args)
     if name == "rsync" and any(a.startswith("--del") for a in args):
-        dry = "--dry-run" in args or any(a.startswith("-") and not a.startswith("--") and "n" in a for a in args)
+        dry = "--dry-run" in args or any(
+            a.startswith("-") and not a.startswith("--") and "n" in a for a in args
+        )
         paths = [a for a in args if not a.startswith("-")]
         risk = _target_risk(paths[-1], assigned) or _top_folder(paths[-1]) if len(paths) > 1 else None
         if risk and not dry:
             yield Finding("destructive_delete", "block", f"rsync --delete: {risk}")
-    elif name.lower() == "robocopy" and {"/mir", "/purge"} & {a.lower() for a in args} and "/l" not in {a.lower() for a in args}:
-        yield Finding("destructive_delete", "ask", "robocopy mirror deletes whatever the source does not have")
+    elif (
+        name.lower() == "robocopy"
+        and {"/mir", "/purge"} & {a.lower() for a in args}
+        and "/l" not in {a.lower() for a in args}
+    ):
+        yield Finding(
+            "destructive_delete", "ask", "robocopy mirror deletes whatever the source does not have"
+        )
     elif re.fullmatch(r"(python[\d.]*|node|ruby|perl)", name):
         for flag, code in zip(args, args[1:], strict=False):
             if flag in ("-c", "-e") and INLINE_DELETE.search(code) and not TMP_ONLY.search(code):
@@ -330,9 +394,13 @@ def _pipeline_findings(programs: list[tuple[str, list[str]]]) -> Iterator[Findin
                 continue
             if inner in ("rm", "rimraf", "shred") or "rm" in args:
                 first, first_args = programs[0]
-                starts = [a for a in first_args[:1] if re.match(r"^(/tmp|(\./)?(build|dist|node_modules)\b)", a)]
+                starts = [
+                    a for a in first_args[:1] if re.match(r"^(/tmp|(\./)?(build|dist|node_modules)\b)", a)
+                ]
                 if not (first == "find" and (_throwaway_find(first_args) or starts)):
-                    yield Finding("destructive_delete", "ask", "xargs deletes every path that is piped into it")
+                    yield Finding(
+                        "destructive_delete", "ask", "xargs deletes every path that is piped into it"
+                    )
 
 
 def _split_heredocs(command: str) -> tuple[str, list[tuple[str, str]]]:

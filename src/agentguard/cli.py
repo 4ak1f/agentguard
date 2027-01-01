@@ -12,6 +12,7 @@ from typing import Any
 from . import audit, service
 from .policy import Policy, evaluate, learn
 from .runs import InputError, Run, load_runs
+from .safety import inspect_command
 from .trace import Call, Trace
 
 
@@ -124,6 +125,13 @@ def _scan(args: argparse.Namespace) -> int:
     return 1 if report["findings"] else 0
 
 
+def _inspect(args: argparse.Namespace) -> int:
+    found = inspect_command(sys.stdin.read() if args.line == "-" else args.line)
+    code = 0 if not found else 2 if any(f.severity == "block" for f in found) else 1
+    print(["ok", "ask", "block"][code] + "".join(f"\n  {f.message}" for f in found))
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agentguard")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -161,19 +169,28 @@ def main(argv: list[str] | None = None) -> int:
     p_scan.add_argument("--json", help="write a full report")
 
     p_hook = sub.add_parser("hook", help="check one call before a coding agent runs it")
-    p_hook.add_argument("--print-settings", action="store_true", help="show the Claude Code settings to add")
+    p_hook.add_argument(
+        "--agent", choices=sorted(audit.AGENTS), default="claude", help="which agent is calling"
+    )
+    p_hook.add_argument(
+        "--print-settings", action="store_true", help="show the settings to add for that agent"
+    )
+    p_inspect = sub.add_parser("inspect", help="judge one command: exit 0 fine, 1 ask first, 2 block")
+    p_inspect.add_argument("line", help='the command in quotes, or "-" to read it from standard input')
     args = parser.parse_args(argv)
     try:
         if args.command == "scan":
             return _scan(args)
         if args.command == "hook":
             if args.print_settings:
-                print(json.dumps(audit.HOOK_SETTINGS, indent=2))
+                print(json.dumps(audit.AGENTS[args.agent]["settings"], indent=2))
                 return 0
-            answer = audit.hook_answer(sys.stdin.read())
-            if answer:
+            answer = audit.hook_answer(sys.stdin.read(), args.agent)
+            if answer is not None:
                 print(json.dumps(answer))
             return 0
+        if args.command == "inspect":
+            return _inspect(args)
         if args.command == "check":
             return _check(args)
         if args.command == "gate":

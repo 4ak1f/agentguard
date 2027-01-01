@@ -67,8 +67,9 @@ def test_scan_local_with_nothing_saved_says_so(home) -> None:
 
 
 def test_hook_settings_are_valid_json_for_claude_code() -> None:
-    settings = json.loads(service.hook_settings()["settings"])
-    assert "PreToolUse" in settings["hooks"]
+    agents = {a["id"]: a for a in service.hook_settings()["agents"]}
+    assert "PreToolUse" in json.loads(agents["claude"]["settings"])["hooks"]
+    assert set(agents) == {"claude", "codex", "gemini", "cursor"}
 
 
 def samples() -> dict:

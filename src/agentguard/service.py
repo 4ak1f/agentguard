@@ -9,7 +9,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from .audit import HOOK_SETTINGS
+from .audit import AGENTS
 from .gate import check_cases, compare
 from .policy import Policy, evaluate
 from .runs import InputError, Run, parse_text
@@ -218,5 +218,9 @@ def scan_local() -> dict[str, Any]:
     return {**scan(picked), "found": len(files), "checked": len(picked)}
 
 
-def hook_settings() -> dict[str, str]:
-    return {"settings": json.dumps(HOOK_SETTINGS, indent=2)}
+def hook_settings() -> dict[str, Any]:
+    agents = [
+        {**spec, "id": key, "settings": json.dumps(spec["settings"], indent=2)}
+        for key, spec in AGENTS.items()
+    ]
+    return {"agents": agents}
