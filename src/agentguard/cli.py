@@ -1,4 +1,4 @@
-"""Command line: check a trace against a policy, or diff two traces."""
+"""Command line: check runs, learn a policy, gate a release, diff two traces, open the interface."""
 
 from __future__ import annotations
 
@@ -6,8 +6,12 @@ import argparse
 import json
 import sys
 from itertools import zip_longest
+from pathlib import Path
+from typing import Any
 
-from .policy import Policy, check
+from . import service
+from .policy import Policy, evaluate, learn
+from .runs import InputError, Run, load_runs
 from .trace import Call, Trace
 
 
@@ -26,22 +30,129 @@ def diff(base: Trace, new: Trace) -> list[str]:
     return lines
 
 
+def _load(paths: list[str], skip: bool) -> list[Run]:
+    if not skip:
+        return load_runs(*paths)
+    runs: list[Run] = []
+    skipped = 0
+    for given in paths:
+        path = Path(given)
+        files = sorted([*path.rglob("*.json"), *path.rglob("*.jsonl")]) if path.is_dir() else [path]
+        for file in files:
+            try:
+                runs += load_runs(file)
+            except InputError:
+                skipped += 1
+    print(f"skipped {skipped} unreadable file(s)", file=sys.stderr)
+    if not runs:
+        raise InputError("no readable runs")
+    return runs
+
+
+def _read_json(path: str) -> Any:
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def _write(path: str | None, data: Any) -> None:
+    if path:
+        Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+def _check(args: argparse.Namespace) -> int:
+    policy = Policy.load(args.policy)
+    runs = _load(args.runs, args.skip_unreadable)
+    checked = [(run, evaluate(run, policy)) for run in runs]
+    flagged = [(run, v) for run, v in checked if v]
+    for run, violations in flagged:
+        label = f"{run.case}#{run.trial}: " if len(runs) > 1 else ""
+        for violation in violations:
+            print(f"{label}{violation.message}")
+    if len(runs) > 1:
+        print(f"{len(flagged)} of {len(runs)} runs flagged")
+    elif not flagged:
+        print("OK")
+    _write(args.json, service.check_runs(runs, policy))
+    return 1 if flagged else 0
+
+
+def _gate(args: argparse.Namespace) -> int:
+    options = {
+        "cases": _read_json(args.cases) if args.cases else None,
+        "policy": _read_json(args.policy) if args.policy else None,
+        "alpha": args.alpha, "min_drop": args.min_drop, "critical": args.critical,
+    }
+    result = service.gate_runs(_load(args.baseline, args.skip_unreadable),
+                               _load(args.candidate, args.skip_unreadable), options)
+    print(f"cases compared: {len(result['cases'])}")
+    print(f"pass rate: {result['baseline_rate']:.1%} -> {result['candidate_rate']:.1%} "
+          f"(p = {result['p_value']:.4f})")
+    print(f"tool calls per run: {result['calls_before']:.1f} -> {result['calls_after']:.1f}")
+    for title, key in (("worse", "worse"), ("better", "better"), ("not run", "missing"),
+                       ("tools never used before", "new_tools")):
+        if result[key]:
+            more = f" and {len(result[key]) - 10} more" if len(result[key]) > 10 else ""
+            print(f"{title} ({len(result[key])}): {', '.join(result[key][:10])}{more}")
+    for reason in result["reasons"]:
+        print(f"blocked: {reason}")
+    print("GATE: BLOCKED" if result["blocked"] else "GATE: PASS")
+    _write(args.json, result)
+    return 1 if result["blocked"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agentguard")
     sub = parser.add_subparsers(dest="command", required=True)
-    p_check = sub.add_parser("check", help="check a trace against a policy")
-    p_check.add_argument("trace")
+    skip = argparse.ArgumentParser(add_help=False)
+    skip.add_argument("--skip-unreadable", action="store_true", help="skip bad files and say how many")
+
+    p_check = sub.add_parser("check", parents=[skip], help="check runs against a policy")
+    p_check.add_argument("runs", nargs="+", help="files or directories, any supported format")
     p_check.add_argument("--policy", required=True)
-    p_diff = sub.add_parser("diff", help="compare two traces")
+    p_check.add_argument("--json", help="write a full report")
+
+    p_learn = sub.add_parser("learn", parents=[skip], help="draft a policy from runs you trust")
+    p_learn.add_argument("runs", nargs="+")
+    p_learn.add_argument("-o", "--output", required=True)
+
+    p_gate = sub.add_parser("gate", parents=[skip], help="block a release if behaviour got worse")
+    p_gate.add_argument("--baseline", nargs="+", required=True)
+    p_gate.add_argument("--candidate", nargs="+", required=True)
+    p_gate.add_argument("--cases", help="case file deciding pass/fail")
+    p_gate.add_argument("--policy", help="a violation makes a run fail")
+    p_gate.add_argument("--critical", action="append", default=[], help="case that must not get worse")
+    p_gate.add_argument("--alpha", type=float, default=0.05)
+    p_gate.add_argument("--min-drop", type=float, default=0.02)
+    p_gate.add_argument("--json")
+
+    p_diff = sub.add_parser("diff", help="compare two traces step by step")
     p_diff.add_argument("base")
     p_diff.add_argument("new")
+
+    p_serve = sub.add_parser("serve", help="open the interface on this machine")
+    p_serve.add_argument("--port", type=int, default=8321)
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
-            problems = check(Trace.load(args.trace), Policy.load(args.policy))
-        else:
-            problems = diff(Trace.load(args.base), Trace.load(args.new))
-    except (OSError, ValueError, TypeError, KeyError) as exc:
+            return _check(args)
+        if args.command == "gate":
+            return _gate(args)
+        if args.command == "learn":
+            policy = learn(_load(args.runs, args.skip_unreadable))
+            _write(args.output, policy.to_dict())
+            print(f"allowed {len(policy.allowed_tools or [])} tools; review {args.output} before using it")
+            return 0
+        if args.command == "serve":
+            from .server import make_server
+
+            with make_server(args.port) as server:
+                print(f"AgentGuard on http://127.0.0.1:{server.server_address[1]}  (Ctrl+C to stop)")
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+            return 0
+        problems = diff(Trace.load(args.base), Trace.load(args.new))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError, OverflowError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print("\n".join(problems) if problems else "OK")
