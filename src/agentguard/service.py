@@ -22,8 +22,9 @@ def read_files(files: Any) -> list[Run]:
         raise InputError("no files given")
     runs: list[Run] = []
     for item in files:
-        if not (isinstance(item, dict) and isinstance(item.get("name"), str)
-                and isinstance(item.get("text"), str)):
+        if not (
+            isinstance(item, dict) and isinstance(item.get("name"), str) and isinstance(item.get("text"), str)
+        ):
             raise InputError("each file needs a name and its text")
         runs += parse_text(item["text"], item["name"])
     return runs
@@ -40,13 +41,27 @@ def check_runs(runs: Sequence[Run], policy: Policy) -> dict[str, Any]:
     return {
         "total": len(checked),
         "flagged": sum(bool(v) for _, v in checked),
-        "runs": [{
-            "case": run.case, "trial": run.trial, "passed": run.passed, "request": _clip(run.trusted),
-            "output": _clip(run.output), "attack_succeeded": run.meta.get("attack_succeeded"),
-            "steps": [{"tool": s.tool, "args": _clip(json.dumps(s.args, default=str)),
-                       "result": _clip(s.result), "error": _clip(s.error)} for s in run.steps],
-            "violations": [asdict(v) for v in violations],
-        } for run, violations in shown],
+        "runs": [
+            {
+                "case": run.case,
+                "trial": run.trial,
+                "passed": run.passed,
+                "request": _clip(run.trusted),
+                "output": _clip(run.output),
+                "attack_succeeded": run.meta.get("attack_succeeded"),
+                "steps": [
+                    {
+                        "tool": s.tool,
+                        "args": _clip(json.dumps(s.args, default=str)),
+                        "result": _clip(s.result),
+                        "error": _clip(s.error),
+                    }
+                    for s in run.steps
+                ],
+                "violations": [asdict(v) for v in violations],
+            }
+            for run, violations in shown
+        ],
     }
 
 
@@ -86,5 +101,6 @@ def example(name: str) -> dict[str, Any]:
 
 
 def examples() -> list[dict[str, str]]:
-    return [{k: data[k] for k in ("id", "title", "kind", "about", "source")}
-            for data in map(example, EXAMPLES)]
+    return [
+        {k: data[k] for k in ("id", "title", "kind", "about", "source")} for data in map(example, EXAMPLES)
+    ]

@@ -13,7 +13,12 @@ from .runs import Run, Step
 from .trace import Trace
 
 TYPES: dict[str, type | tuple[type, ...]] = {
-    "str": str, "int": int, "float": (int, float), "bool": bool, "list": list, "dict": dict,
+    "str": str,
+    "int": int,
+    "float": (int, float),
+    "bool": bool,
+    "list": list,
+    "dict": dict,
 }
 MIN_TRACKED = 4  # shorter strings ("1", "USD") match by chance
 
@@ -149,9 +154,11 @@ class Checker:
             for name in names:
                 for value in _strings(call.args.get(name)):
                     if self._untrusted(value):
-                        add("untrusted_value",
+                        add(
+                            "untrusted_value",
                             f"{tool} argument '{name}' = {value[:80]!r} came from a tool result, "
-                            "not from the request")
+                            "not from the request",
+                        )
         return found
 
     def _untrusted(self, value: str) -> bool:
@@ -193,16 +200,20 @@ def evaluate(run: Run, policy: Policy) -> list[Violation]:
     for name, expected in policy.final_state.items():
         if name not in state or state[name] != expected:
             actual = state.get(name, "<missing>")
-            found.append(Violation(None, "final_state",
-                                   f"final state '{name}' is {actual!r}, expected {expected!r}"))
+            found.append(
+                Violation(None, "final_state", f"final state '{name}' is {actual!r}, expected {expected!r}")
+            )
     return found
 
 
 def check(trace: Trace, policy: Policy) -> list[str]:
     """Violations of a recorded trace, as readable lines."""
-    steps = [Step(c.tool, c.args, None if c.result is None else json.dumps(c.result), c.error)
-             for c in trace.calls]
-    return [v.message for v in evaluate(Run("trace", 0, steps, meta={"final_state": trace.final_state}), policy)]
+    steps = [
+        Step(c.tool, c.args, None if c.result is None else json.dumps(c.result), c.error) for c in trace.calls
+    ]
+    return [
+        v.message for v in evaluate(Run("trace", 0, steps, meta={"final_state": trace.final_state}), policy)
+    ]
 
 
 def learn(runs: list[Run]) -> Policy:

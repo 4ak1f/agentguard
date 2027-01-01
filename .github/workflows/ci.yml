@@ -1,7 +1,5 @@
 name: CI
 on: [push, pull_request]
-permissions:
-  contents: read
 jobs:
   test:
     strategy:
@@ -18,3 +16,24 @@ jobs:
       - run: ruff check .
       - run: mypy
       - run: pytest -q
+      - run: python scripts/fuzz.py 3000
+  interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install .
+      - run: |
+          cd web
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run build
+      - run: pip install --force-reinstall --no-deps .
+      - run: |
+          python -m agentguard serve --port 8321 &
+          cd web && sleep 2 && npm run stress

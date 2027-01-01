@@ -27,6 +27,20 @@ def _result_text(value: Any) -> str:
         return str(value)
 
 
+def _named(fn: Tool, args: tuple[Any, ...], kwargs: dict[str, Any]) -> dict[str, Any]:
+    """Arguments by the names a policy would use: defaults filled in, **kwargs unpacked."""
+    signature = inspect.signature(fn)
+    bound = signature.bind(*args, **kwargs)
+    bound.apply_defaults()
+    named: dict[str, Any] = {}
+    for name, value in bound.arguments.items():
+        if signature.parameters[name].kind is inspect.Parameter.VAR_KEYWORD:
+            named.update(value)
+        else:
+            named[name] = value
+    return named
+
+
 class Guard:
     """Wrap tools with `tool()`. `approve` may let a flagged call through (for example after asking a person).
 
@@ -44,13 +58,12 @@ class Guard:
         except (TypeError, ValueError, RecursionError) as error:
             raise Blocked([Violation(None, "bad_arguments", f"{fn.__name__}: {error}")]) from None
         # Rules see real values; only the stored record is redacted.
-        raw = dict(inspect.signature(fn).bind(*args, **kwargs).arguments)
-        call = Step(fn.__name__, raw)
+        call = Step(fn.__name__, _named(fn, args, kwargs))
         violations = self._checker.inspect(call)
         if violations and not (self.approve and self.approve(call, violations) is True):
             raise Blocked(violations)
         self._checker.record(call)
-        record = Step(fn.__name__, bound)
+        record = Step(fn.__name__, _jsonable(_named(fn, args, kwargs)) if bound else {})
         self.run.steps.append(record)
         return record
 

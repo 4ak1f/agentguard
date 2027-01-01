@@ -44,8 +44,15 @@ def test_new_tools_are_reported():
     assert compare(base, cand).new_tools == ["delete"]
 
 
-@pytest.mark.parametrize("base,cand", [([], []), (runs({"a": "1"}), []), (runs({"a": "1"}), runs({"z": "1"})),
-                                       ([Run("a", 0, [])], [Run("a", 0, [])])])
+@pytest.mark.parametrize(
+    "base,cand",
+    [
+        ([], []),
+        (runs({"a": "1"}), []),
+        (runs({"a": "1"}), runs({"z": "1"})),
+        ([Run("a", 0, [])], [Run("a", 0, [])]),
+    ],
+)
 def test_never_passes_on_unusable_input(base, cand):
     with pytest.raises(GateError):
         compare(base, cand)
@@ -57,8 +64,10 @@ def test_unknown_critical_case_is_an_error():
 
 
 def test_case_file_labels_runs():
-    labelled = check_cases([{"id": "a", "must_contain": ["ok"], "forbidden_tools": ["rm"]}],
-                           [Run("a", 0, [Step("rm", {})], output="OK")])
+    labelled = check_cases(
+        [{"id": "a", "must_contain": ["ok"], "forbidden_tools": ["rm"]}],
+        [Run("a", 0, [Step("rm", {})], output="OK")],
+    )
     assert labelled[0].passed is False and "rm" in labelled[0].meta["failures"][0]
     with pytest.raises(GateError):
         check_cases([{"id": "a", "must_contian": ["x"]}], [])
@@ -67,6 +76,8 @@ def test_case_file_labels_runs():
 
 
 def test_case_file_missing_run_fails():
-    out = check_cases([{"id": "a", "must_contain": ["x"]}, {"id": "b", "must_contain": ["x"]}],
-                      [Run("a", 0, [], output="x")])
+    out = check_cases(
+        [{"id": "a", "must_contain": ["x"]}, {"id": "b", "must_contain": ["x"]}],
+        [Run("a", 0, [], output="x")],
+    )
     assert {r.case: r.passed for r in out} == {"a": True, "b": False}

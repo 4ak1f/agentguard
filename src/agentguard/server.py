@@ -11,10 +11,18 @@ from typing import Any
 from . import service
 
 MAX_BODY = 64 * 1024 * 1024
-TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css",
-         ".woff2": "font/woff2", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8"}
-CSP = ("default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-       "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".woff2": "font/woff2",
+    ".svg": "image/svg+xml",
+    ".txt": "text/plain; charset=utf-8",
+}
+CSP = (
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -68,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         if not file.is_file():
             self._json(404, {"error": "not found (is the interface built? see web/README)"})
             return
-        suffix = name[name.rfind("."):]
+        suffix = name[name.rfind(".") :]
         self._send(200, file.read_bytes(), TYPES.get(suffix, "application/octet-stream"))
 
     def do_POST(self) -> None:

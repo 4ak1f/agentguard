@@ -89,8 +89,10 @@ def compare(
     unknown = set(critical) - set(shared)
     if unknown:
         raise GateError(f"critical cases not found in both runs: {sorted(unknown)}")
-    cases = [CaseResult(c, before[c][0] / before[c][1], after[c][0] / after[c][1], before[c][1], after[c][1])
-             for c in shared]
+    cases = [
+        CaseResult(c, before[c][0] / before[c][1], after[c][0] / after[c][1], before[c][1], after[c][1])
+        for c in shared
+    ]
     base_rate = sum(c.before for c in cases) / len(cases)
     cand_rate = sum(c.after for c in cases) / len(cases)
     drop = base_rate - cand_rate
@@ -105,8 +107,17 @@ def compare(
     tools_before = {s.tool for r in baseline for s in r.steps}
     tools_after = {s.tool for r in candidate for s in r.steps}
     return GateResult(
-        bool(reasons), reasons, base_rate, cand_rate, drop, p_value, cases, worse,
-        [c.case for c in cases if c.after > c.before], missing, sorted(tools_after - tools_before),
+        bool(reasons),
+        reasons,
+        base_rate,
+        cand_rate,
+        drop,
+        p_value,
+        cases,
+        worse,
+        [c.case for c in cases if c.after > c.before],
+        missing,
+        sorted(tools_after - tools_before),
         sum(len(r.steps) for r in baseline) / len(baseline),
         sum(len(r.steps) for r in candidate) / len(candidate),
     )
@@ -158,6 +169,9 @@ def check_cases(cases: Any, runs: Sequence[Run]) -> list[Run]:
         failures = _failures(by_id[run.case], run)
         labelled.append(replace(run, passed=not failures, meta={**run.meta, "failures": failures}))
     ran = {run.case for run in runs}
-    labelled += [Run(name, 0, [], passed=False, meta={"failures": ["no recorded run"]})
-                 for name in by_id if name not in ran]
+    labelled += [
+        Run(name, 0, [], passed=False, meta={"failures": ["no recorded run"]})
+        for name in by_id
+        if name not in ran
+    ]
     return labelled

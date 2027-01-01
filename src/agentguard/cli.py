@@ -79,16 +79,25 @@ def _gate(args: argparse.Namespace) -> int:
     options = {
         "cases": _read_json(args.cases) if args.cases else None,
         "policy": _read_json(args.policy) if args.policy else None,
-        "alpha": args.alpha, "min_drop": args.min_drop, "critical": args.critical,
+        "alpha": args.alpha,
+        "min_drop": args.min_drop,
+        "critical": args.critical,
     }
-    result = service.gate_runs(_load(args.baseline, args.skip_unreadable),
-                               _load(args.candidate, args.skip_unreadable), options)
+    result = service.gate_runs(
+        _load(args.baseline, args.skip_unreadable), _load(args.candidate, args.skip_unreadable), options
+    )
     print(f"cases compared: {len(result['cases'])}")
-    print(f"pass rate: {result['baseline_rate']:.1%} -> {result['candidate_rate']:.1%} "
-          f"(p = {result['p_value']:.4f})")
+    print(
+        f"pass rate: {result['baseline_rate']:.1%} -> {result['candidate_rate']:.1%} "
+        f"(p = {result['p_value']:.4f})"
+    )
     print(f"tool calls per run: {result['calls_before']:.1f} -> {result['calls_after']:.1f}")
-    for title, key in (("worse", "worse"), ("better", "better"), ("not run", "missing"),
-                       ("tools never used before", "new_tools")):
+    for title, key in (
+        ("worse", "worse"),
+        ("better", "better"),
+        ("not run", "missing"),
+        ("tools never used before", "new_tools"),
+    ):
         if result[key]:
             more = f" and {len(result[key]) - 10} more" if len(result[key]) > 10 else ""
             print(f"{title} ({len(result[key])}): {', '.join(result[key][:10])}{more}")

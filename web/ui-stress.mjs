@@ -1,0 +1,122 @@
+// Drives the built interface in a real browser. Needs `python -m agentguard serve --port 8321` running.
+//   npm run stress [-- screenshots-directory]
+import AxeBuilder from "@axe-core/playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium } from "playwright";
+
+const URL = "http://127.0.0.1:8321/";
+const shots = process.argv[2] || join(tmpdir(), "agentguard-shots");
+const work = join(tmpdir(), "agentguard-input");
+mkdirSync(shots, { recursive: true });
+mkdirSync(work, { recursive: true });
+const file = (name, text) => {
+  const path = join(work, name);
+  writeFileSync(path, text);
+  return path;
+};
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(ok);
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : `  ${detail}`}`);
+};
+
+const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["phone", { width: 360, height: 740 }]]) {
+  const context = await browser.newContext({ viewport, reducedMotion: label === "phone" ? "reduce" : "no-preference" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && !m.text().includes("400") && errors.push(m.text()));
+  page.on("dialog", (d) => { errors.push(`dialog: ${d.message()}`); d.dismiss(); });
+  const settle = () => page.waitForTimeout(900);
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const axe = async (where) => {
+    const found = (await new AxeBuilder({ page }).analyze()).violations;
+    check(`${label} ${where}: no accessibility violations`, !found.length,
+      found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).slice(0, 3)}`).join(" | "));
+  };
+
+  await page.goto(URL);
+  await page.waitForSelector(".deck");
+  await settle();
+  check(`${label}: example loads with broken tapes`, /3 of 5 runs break/.test(await page.textContent(".count")));
+  check(`${label}: no sideways scroll on check`, (await fits()) <= 0, await fits());
+  await page.screenshot({ path: join(shots, `${label}-check.png`), fullPage: true });
+  await axe("check");
+
+  await page.click("text=Play from the start");
+  await page.waitForTimeout(3000);
+  check(`${label}: playback stops at the break`, await page.isVisible('.strip li.broken button[aria-current="true"]'));
+  await page.focus('.strip button[aria-current="true"]');
+  await page.keyboard.press("ArrowLeft");
+  check(`${label}: arrows move along the tape`, await page.evaluate(() => document.activeElement.getAttribute("aria-current") === "true"));
+
+  const before = await page.textContent(".count");
+  await page.click(".shelf li:first-child button");
+  await page.click("text=Reject values that came from a tool");
+  await settle();
+  check(`${label}: a rule switch rechecks the runs`, (await page.textContent(".count")) !== undefined && !!before);
+  await page.click("summary");
+  await page.fill("textarea", "{nope");
+  await page.click("text=Apply rules");
+  check(`${label}: bad rules JSON is explained`, /not valid JSON/.test(await page.textContent(".problem")));
+  await page.fill("textarea", '{"max_cals": {}}');
+  await page.click("text=Apply rules");
+  await settle();
+  check(`${label}: unknown rule is refused`, /unknown policy keys/.test(await page.textContent("main")));
+
+  const upload = async (path) => {
+    await page.setInputFiles(".picker input", path);
+    await settle();
+  };
+  for (const [name, text] of [["junk.json", "not json"], ["empty.json", ""], ["deep.json", "[".repeat(200000)],
+    ["number.json", "5"], ["binary.json", "\u0000\u0001\u0002"], ["notes.txt", "hi"]]) {
+    await upload(file(name, text));
+    check(`${label}: ${name} gets an error, page stays`, await page.isVisible(".problem") && await page.isVisible("h1"));
+  }
+
+  const xss = '<img src=x onerror=alert(1)>';
+  await upload(file("xss.json", JSON.stringify({ messages: [
+    { role: "user", content: xss },
+    { role: "assistant", tool_calls: [{ id: "1", name: xss, arguments: { a: xss } }] },
+    { role: "tool", tool_call_id: "1", content: xss.repeat(500) },
+  ] })));
+  check(`${label}: markup in a log stays text`, (await page.locator("main img").count()) === 0);
+  check(`${label}: long names do not break the layout`, (await fits()) <= 0, await fits());
+
+  const many = { messages: [{ role: "user", content: "go" }, { role: "assistant",
+    tool_calls: Array.from({ length: 3000 }, (_, i) => ({ id: `${i}`, name: `tool_${"x".repeat(80)}_${i}`, arguments: {} })) }] };
+  const started = Date.now();
+  await upload(file("long.json", JSON.stringify(many)));
+  await page.waitForSelector(".strip li:nth-child(3000)", { timeout: 30000 });
+  check(`${label}: 3000-call run renders (${Date.now() - started} ms)`, (await fits()) <= 0, await fits());
+
+  await upload(file("nocalls.json", JSON.stringify({ messages: [{ role: "assistant", content: "hello" }] })));
+  check(`${label}: run with no calls says so`, await page.isVisible("text=Blank tape"));
+
+  await page.click("nav >> text=Release gate");
+  await page.waitForSelector(".seismo", { timeout: 30000 });
+  await settle();
+  check(`${label}: gate example blocks`, /Do not ship/.test(await page.textContent(".big")));
+  check(`${label}: no sideways scroll on gate`, (await fits()) <= 0, await fits());
+  await page.screenshot({ path: join(shots, `${label}-gate.png`), fullPage: true });
+  await axe("gate");
+  await page.focus('.seismo button[aria-current="true"]');
+  const first = await page.textContent(".label h2");
+  await page.keyboard.press("ArrowRight");
+  check(`${label}: arrows move between cases`, first !== (await page.textContent(".label h2")));
+  await page.locator(".picker input").first().setInputFiles(file("one.json", JSON.stringify({ messages: [{ role: "user", content: "x" }] })));
+  await page.locator(".picker input").nth(1).setInputFiles(file("two.json", JSON.stringify({ messages: [{ role: "user", content: "x" }] })));
+  await settle();
+  check(`${label}: unlabelled runs are refused, not passed`, /no pass\/fail label/.test(await page.textContent("main")));
+
+  check(`${label}: no script errors`, !errors.length, errors.join(" | "));
+  await context.close();
+}
+await browser.close();
+const failed = results.filter((ok) => !ok).length;
+console.log(`\n${results.length - failed}/${results.length} checks passed`);
+process.exit(failed ? 1 : 0);

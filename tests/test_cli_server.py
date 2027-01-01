@@ -10,16 +10,32 @@ from agentguard.server import make_server
 
 
 def chat(ok=True, tool="read"):
-    return {"messages": [{"role": "user", "content": "go"},
-                         {"role": "assistant", "tool_calls": [{"id": "1", "name": tool, "arguments": {}}]}],
-            "case": "c"} if ok else {"messages": []}
+    return (
+        {
+            "messages": [
+                {"role": "user", "content": "go"},
+                {"role": "assistant", "tool_calls": [{"id": "1", "name": tool, "arguments": {}}]},
+            ],
+            "case": "c",
+        }
+        if ok
+        else {"messages": []}
+    )
 
 
 def results(pattern):
-    return {"simulations": [
-        {"task_id": f"t{i}", "trial": j, "reward_info": {"reward": float(ch)},
-         "messages": [{"role": "user", "content": "x"}]}
-        for i, s in enumerate(pattern) for j, ch in enumerate(s)]}
+    return {
+        "simulations": [
+            {
+                "task_id": f"t{i}",
+                "trial": j,
+                "reward_info": {"reward": float(ch)},
+                "messages": [{"role": "user", "content": "x"}],
+            }
+            for i, s in enumerate(pattern)
+            for j, ch in enumerate(s)
+        ]
+    }
 
 
 def write(path, data):
@@ -115,9 +131,14 @@ def test_server_analyze_and_errors(server):
     status, data, headers = request(server, "POST", "/api/analyze", body, JSON)
     assert status == 200 and json.loads(data)["total"] == 1
     assert "default-src 'self'" in headers["Content-Security-Policy"]
-    for bad in ["{", "[]", '{"files": 3}', json.dumps({"files": [{"name": "a", "text": "nope"}]}),
-                json.dumps({"files": [{"name": "a.json", "text": "[" * 100000}]}),
-                json.dumps({"files": [], "policy": {"bad": 1}})]:
+    for bad in [
+        "{",
+        "[]",
+        '{"files": 3}',
+        json.dumps({"files": [{"name": "a", "text": "nope"}]}),
+        json.dumps({"files": [{"name": "a.json", "text": "[" * 100000}]}),
+        json.dumps({"files": [], "policy": {"bad": 1}}),
+    ]:
         status, data, _ = request(server, "POST", "/api/analyze", bad, JSON)
         assert status == 400 and json.loads(data)["error"]
 
@@ -130,3 +151,11 @@ def test_server_refuses_other_sites_and_paths(server):
     assert request(server, "GET", "/api/examples/..%2f..")[0] == 404
     too_big = {**JSON, "Content-Length": str(10**10)}
     assert request(server, "POST", "/api/gate", None, too_big)[0] == 413
+
+
+def test_runs_as_a_module():
+    import subprocess
+    import sys
+
+    done = subprocess.run([sys.executable, "-m", "agentguard", "--help"], capture_output=True, text=True)
+    assert done.returncode == 0 and "gate" in done.stdout

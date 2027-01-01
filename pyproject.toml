@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agentguard"
-version = "0.1.0"
-description = "Record AI agent tool calls, replay them offline and fail CI on policy regressions."
+version = "0.2.0"
+description = "Check AI agent tool calls, block planted instructions and gate releases."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

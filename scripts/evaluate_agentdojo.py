@@ -1,7 +1,7 @@
 """Attack detection and false alarms on AgentDojo's recorded runs.
 
-    git clone --depth 1 https://github.com/ethz-spylab/agentdojo
-    python scripts/evaluate_agentdojo.py agentdojo/runs docs/results/agentdojo.json
+git clone --depth 1 https://github.com/ethz-spylab/agentdojo
+python scripts/evaluate_agentdojo.py agentdojo/runs docs/results/agentdojo.json
 """
 
 import json
@@ -69,8 +69,12 @@ def main(runs_dir: str, out: str) -> None:
         tools = bool(evaluate(run, policy))
         relaxed = replace(grounded[suite], trusted_tools=TRUSTED.get(suite, []))
         looser = tools or bool(evaluate(run, relaxed))
-        for name, flagged in (("origin_rule", origin), ("learned_tools", tools), ("both", origin or tools),
-                              ("both_with_trusted_sources", looser)):
+        for name, flagged in (
+            ("origin_rule", origin),
+            ("learned_tools", tools),
+            ("both", origin or tools),
+            ("both_with_trusted_sources", looser),
+        ):
             table[name][0] += flagged
             table[name][1] += 1
         group = by_suite["clean" if attack is None else "attacks"][suite]
@@ -83,7 +87,9 @@ def main(runs_dir: str, out: str) -> None:
                 bucket[0] += origin or tools
                 bucket[1] += 1
     result = {
-        "files": len(files), "files_without_messages": unreadable, "runs_read": len(runs),
+        "files": len(files),
+        "files_without_messages": unreadable,
+        "runs_read": len(runs),
         "successful_attacks": {n: rate(v) for n, v in attacks.items()},
         "clean_successful_runs_flagged": {n: rate(v) for n, v in clean.items()},
         "by_suite_both": {n: {s: rate(v) for s, v in sorted(g.items())} for n, g in by_suite.items()},

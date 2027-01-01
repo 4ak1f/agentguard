@@ -132,8 +132,12 @@ def _agentdojo(data: dict[str, Any]) -> Run:
     run = from_messages(data.get("messages"), case)
     utility = data.get("utility")
     run.passed = utility if isinstance(utility, bool) else None
-    run.meta = {"suite": suite, "agent": data.get("pipeline_name"), "attack": attack if attacked else None,
-                "attack_succeeded": data.get("security") if attacked else None}
+    run.meta = {
+        "suite": suite,
+        "agent": data.get("pipeline_name"),
+        "attack": attack if attacked else None,
+        "attack_succeeded": data.get("security") if attacked else None,
+    }
     return run
 
 
@@ -153,12 +157,24 @@ def _trace(data: dict[str, Any], case: str) -> Run:
     for call in calls:
         _need(isinstance(call, dict) and isinstance(call.get("tool"), str), "every call needs a tool name")
         result = call.get("result")
-        steps.append(Step(call["tool"], _args(call.get("args")),
-                          None if result is None else _text(result), call.get("error")))
+        steps.append(
+            Step(
+                call["tool"],
+                _args(call.get("args")),
+                None if result is None else _text(result),
+                call.get("error"),
+            )
+        )
     state = data.get("final_state")
-    return Run(str(data.get("case", case)), 0, steps, trusted=_text(data.get("trusted")),
-               output=_text(data.get("output")), passed=data.get("passed"),
-               meta={"final_state": state if isinstance(state, dict) else {}})
+    return Run(
+        str(data.get("case", case)),
+        0,
+        steps,
+        trusted=_text(data.get("trusted")),
+        output=_text(data.get("output")),
+        passed=data.get("passed"),
+        meta={"final_state": state if isinstance(state, dict) else {}},
+    )
 
 
 def _recorded(data: dict[str, Any]) -> list[Run]:
@@ -176,7 +192,24 @@ def _recorded(data: dict[str, Any]) -> list[Run]:
 
 
 def parse(data: Any, case: str = "run") -> list[Run]:
-    """Detect the format of one JSON document and return its runs."""
+    """Detect the format of one JSON document and return its runs; anything unreadable is InputError."""
+    try:
+        return _detect(data, case)
+    except InputError:
+        raise
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        IndexError,
+        OverflowError,
+        RecursionError,
+    ) as error:
+        raise InputError(f"damaged input ({type(error).__name__}: {error})") from None
+
+
+def _detect(data: Any, case: str) -> list[Run]:
     if isinstance(data, dict):
         if "suite_name" in data:
             return [_agentdojo(data)]
@@ -197,7 +230,8 @@ def parse(data: Any, case: str = "run") -> list[Run]:
         if "traj" in data[0]:
             return [_tau(x, "traj", x.get("reward")) for x in data]
     raise InputError(
-        "unrecognised format: expected chat messages, an AgentGuard trace, AgentDojo, tau-bench or tau2 results"
+        "unrecognised format: expected chat messages, an AgentGuard trace, "
+        "or AgentDojo, tau-bench or tau2 results"
     )
 
 

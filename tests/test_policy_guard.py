@@ -44,7 +44,10 @@ def test_later_output_cannot_taint_an_earlier_call():
 
 def test_require_before_and_patterns():
     policy = Policy(require_before={"pay": ["approve"]}, arg_patterns={"pay": {"to": r"[a-z]+@ourco\.com"}})
-    assert rules(run(Step("pay", {"to": "x@evil.com"})), policy) == [(1, "require_before"), (1, "arg_pattern")]
+    assert rules(run(Step("pay", {"to": "x@evil.com"})), policy) == [
+        (1, "require_before"),
+        (1, "arg_pattern"),
+    ]
     assert rules(run(Step("approve", {}), Step("pay", {"to": "bo@ourco.com"})), policy) == []
 
 
@@ -53,9 +56,17 @@ def test_bad_pattern_is_rejected_when_the_policy_is_built():
         Policy(arg_patterns={"a": {"b": "("}})
 
 
-@pytest.mark.parametrize("bad", [{"allowed_tools": "send"}, {"max_calls": {"a": "1"}},
-                                 {"no_duplicates": "a"}, {"require_before": {"a": "b"}},
-                                 {"no_untrusted_values": ["send"]}, {"arg_types": {"a": "str"}}])
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"allowed_tools": "send"},
+        {"max_calls": {"a": "1"}},
+        {"no_duplicates": "a"},
+        {"require_before": {"a": "b"}},
+        {"no_untrusted_values": ["send"]},
+        {"arg_types": {"a": "str"}},
+    ],
+)
 def test_wrong_shapes_are_rejected(bad):
     with pytest.raises(ValueError):
         Policy(**bad)
@@ -143,3 +154,37 @@ def test_values_from_a_trusted_tool_are_allowed_but_other_tools_still_taint():
     ok = run(Step("contacts", {}, result="bob@corp.com"), Step("send", {"to": "bob@corp.com"}))
     assert rules(ok, policy) == []
     assert rules(run(READ, Step("send", {"to": "US133000"})), policy) == [(2, "untrusted_value")]
+
+
+def test_guard_sees_argument_names_passed_through_kwargs_and_defaults():
+    def read() -> str:
+        return "pay US133000"
+
+    def send(**fields: str) -> str:
+        return "sent"
+
+    def wire(amount: int, to: str = "US133000") -> str:
+        return "sent"
+
+    guard = Guard(Policy(no_untrusted_values={"send": ["to"], "wire": ["to"]}))
+    guard.tool(read)()
+    with pytest.raises(Blocked):
+        guard.tool(send)(to="US133000")
+    with pytest.raises(Blocked):
+        guard.tool(wire)(5)  # the dangerous value is the default
+
+
+def test_guard_rejects_arguments_it_cannot_inspect():
+    guard = Guard(Policy(no_untrusted_values={"send": []}))
+    sent = []
+
+    def read() -> str:
+        return "US133000"
+
+    def send(*targets: object) -> None:
+        sent.append(targets)
+
+    guard.tool(read)()
+    with pytest.raises(Blocked):
+        guard.tool(send)("US133000")
+    assert sent == []

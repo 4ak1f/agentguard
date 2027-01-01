@@ -52,9 +52,14 @@ def main(tau: str, tau2: str, out: str) -> None:
                 blocked += compare(trials(runs, a), trials(runs, b)).blocked
         gate_blocks += blocked
         gate_total += 6
-        per_file.append({"run": "/".join(key), "cases": len({r.case for r in runs}),
-                         "pass_rate": round(sum(r.passed for r in runs) / len(runs), 4),
-                         "gate_false_blocks_of_6": blocked})
+        per_file.append(
+            {
+                "run": "/".join(key),
+                "cases": len({r.case for r in runs}),
+                "pass_rate": round(sum(r.passed for r in runs) / len(runs), 4),
+                "gate_false_blocks_of_6": blocked,
+            }
+        )
 
     buckets = {b: [0, 0, 0] for b in BUCKETS}  # comparisons, blocked, pairs
     wrong_way = [0, 0]
@@ -78,20 +83,29 @@ def main(tau: str, tau2: str, out: str) -> None:
         if drop >= 0.05:
             wrong_way[0] += improved
             wrong_way[1] += 12
-        pairs.append({"baseline": "/".join(base), "candidate": "/".join(cand), "true_drop": round(drop, 4),
-                      "blocked_of_12": blocked})
+        pairs.append(
+            {
+                "baseline": "/".join(base),
+                "candidate": "/".join(cand),
+                "true_drop": round(drop, 4),
+                "blocked_of_12": blocked,
+            }
+        )
     result = {
-        "result_files": len(files), "runs": sum(len(r) for r in files.values()),
+        "result_files": len(files),
+        "runs": sum(len(r) for r in files.values()),
         "same_agent": {
             "old_any_new_failure_rule": {"blocked": naive_blocks, "total": naive_total},
             "statistical_gate": {"blocked": gate_blocks, "total": gate_total},
         },
         "different_agents_by_true_drop": [
             {"from": lo, "to": min(hi, 1.0), "pairs": p, "blocked": k, "total": n}
-            for (lo, hi), (n, k, p) in buckets.items() if n
+            for (lo, hi), (n, k, p) in buckets.items()
+            if n
         ],
         "blocked_an_improvement_of_5_points_or_more": {"blocked": wrong_way[0], "total": wrong_way[1]},
-        "per_file": per_file, "pairs": pairs,
+        "per_file": per_file,
+        "pairs": pairs,
     }
     Path(out).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in result.items() if k not in ("per_file", "pairs")}, indent=1))
