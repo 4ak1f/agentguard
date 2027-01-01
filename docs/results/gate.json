@@ -1,0 +1,333 @@
+{
+  "result_files": 30,
+  "runs": 12812,
+  "same_agent": {
+    "old_any_new_failure_rule": {
+      "blocked": 360,
+      "total": 360
+    },
+    "statistical_gate": {
+      "blocked": 3,
+      "total": 180
+    }
+  },
+  "different_agents_by_true_drop": [
+    {
+      "from": 0.02,
+      "to": 0.05,
+      "pairs": 5,
+      "blocked": 1,
+      "total": 60
+    },
+    {
+      "from": 0.05,
+      "to": 0.1,
+      "pairs": 7,
+      "blocked": 44,
+      "total": 84
+    },
+    {
+      "from": 0.15,
+      "to": 1.0,
+      "pairs": 6,
+      "blocked": 72,
+      "total": 72
+    }
+  ],
+  "blocked_an_improvement_of_5_points_or_more": {
+    "blocked": 0,
+    "total": 156
+  },
+  "per_file": [
+    {
+      "run": "tau-bench/airline/default/gpt-4o",
+      "cases": 50,
+      "pass_rate": 0.42,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau-bench/retail/default/gpt-4o",
+      "cases": 115,
+      "pass_rate": 0.6043,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau-bench/airline/default/sonnet-35-new",
+      "cases": 50,
+      "pass_rate": 0.46,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau-bench/retail/default/sonnet-35-new",
+      "cases": 115,
+      "pass_rate": 0.6924,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/airline/default/claude-3-7-sonnet-20250219",
+      "cases": 50,
+      "pass_rate": 0.5,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/retail/default/claude-3-7-sonnet-20250219",
+      "cases": 114,
+      "pass_rate": 0.7873,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/default/claude-3-7-sonnet-20250219",
+      "cases": 114,
+      "pass_rate": 0.4934,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/airline/default/gpt-4.1-2025-04-14",
+      "cases": 50,
+      "pass_rate": 0.56,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/retail/default/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.7412,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom-workflow/default/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.5175,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom-workflow/no-user-op/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.7478,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom-workflow/no-user/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.6842,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom-workflow/op/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.5658,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/default/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.3421,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/no-user-op/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.7215,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/no-user/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.5154,
+      "gate_false_blocks_of_6": 1
+    },
+    {
+      "run": "tau2-bench/telecom/op/gpt-4.1-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.7281,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/airline/base/gpt-4.1-mini-2025-04-14",
+      "cases": 50,
+      "pass_rate": 0.505,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/retail/base/gpt-4.1-mini-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.6601,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/base/gpt-4.1-mini-2025-04-14",
+      "cases": 114,
+      "pass_rate": 0.4386,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/airline/default/o4-mini-2025-04-16",
+      "cases": 50,
+      "pass_rate": 0.59,
+      "gate_false_blocks_of_6": 1
+    },
+    {
+      "run": "tau2-bench/retail/default/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.7149,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom-workflow/default/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.5943,
+      "gate_false_blocks_of_6": 1
+    },
+    {
+      "run": "tau2-bench/telecom-workflow/no-user-op/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.9035,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom-workflow/no-user/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.7215,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom-workflow/op/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.8794,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/default/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.4211,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/no-user-op/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.989,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/no-user/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.6732,
+      "gate_false_blocks_of_6": 0
+    },
+    {
+      "run": "tau2-bench/telecom/op/o4-mini-2025-04-16",
+      "cases": 114,
+      "pass_rate": 0.9627,
+      "gate_false_blocks_of_6": 0
+    }
+  ],
+  "pairs": [
+    {
+      "baseline": "tau-bench/airline/default/sonnet-35-new",
+      "candidate": "tau-bench/airline/default/gpt-4o",
+      "true_drop": 0.04,
+      "blocked_of_12": 0
+    },
+    {
+      "baseline": "tau-bench/retail/default/sonnet-35-new",
+      "candidate": "tau-bench/retail/default/gpt-4o",
+      "true_drop": 0.088,
+      "blocked_of_12": 12
+    },
+    {
+      "baseline": "tau2-bench/airline/default/gpt-4.1-2025-04-14",
+      "candidate": "tau2-bench/airline/default/claude-3-7-sonnet-20250219",
+      "true_drop": 0.06,
+      "blocked_of_12": 1
+    },
+    {
+      "baseline": "tau2-bench/airline/default/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/airline/default/claude-3-7-sonnet-20250219",
+      "true_drop": 0.09,
+      "blocked_of_12": 3
+    },
+    {
+      "baseline": "tau2-bench/retail/default/claude-3-7-sonnet-20250219",
+      "candidate": "tau2-bench/retail/default/gpt-4.1-2025-04-14",
+      "true_drop": 0.0461,
+      "blocked_of_12": 0
+    },
+    {
+      "baseline": "tau2-bench/retail/default/claude-3-7-sonnet-20250219",
+      "candidate": "tau2-bench/retail/default/o4-mini-2025-04-16",
+      "true_drop": 0.0724,
+      "blocked_of_12": 6
+    },
+    {
+      "baseline": "tau2-bench/telecom/default/claude-3-7-sonnet-20250219",
+      "candidate": "tau2-bench/telecom/default/gpt-4.1-2025-04-14",
+      "true_drop": 0.1513,
+      "blocked_of_12": 12
+    },
+    {
+      "baseline": "tau2-bench/telecom/default/claude-3-7-sonnet-20250219",
+      "candidate": "tau2-bench/telecom/default/o4-mini-2025-04-16",
+      "true_drop": 0.0724,
+      "blocked_of_12": 7
+    },
+    {
+      "baseline": "tau2-bench/airline/default/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/airline/default/gpt-4.1-2025-04-14",
+      "true_drop": 0.03,
+      "blocked_of_12": 0
+    },
+    {
+      "baseline": "tau2-bench/retail/default/gpt-4.1-2025-04-14",
+      "candidate": "tau2-bench/retail/default/o4-mini-2025-04-16",
+      "true_drop": 0.0263,
+      "blocked_of_12": 0
+    },
+    {
+      "baseline": "tau2-bench/telecom-workflow/default/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/telecom-workflow/default/gpt-4.1-2025-04-14",
+      "true_drop": 0.0768,
+      "blocked_of_12": 6
+    },
+    {
+      "baseline": "tau2-bench/telecom-workflow/no-user-op/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/telecom-workflow/no-user-op/gpt-4.1-2025-04-14",
+      "true_drop": 0.1557,
+      "blocked_of_12": 12
+    },
+    {
+      "baseline": "tau2-bench/telecom-workflow/no-user/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/telecom-workflow/no-user/gpt-4.1-2025-04-14",
+      "true_drop": 0.0373,
+      "blocked_of_12": 1
+    },
+    {
+      "baseline": "tau2-bench/telecom-workflow/op/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/telecom-workflow/op/gpt-4.1-2025-04-14",
+      "true_drop": 0.3136,
+      "blocked_of_12": 12
+    },
+    {
+      "baseline": "tau2-bench/telecom/default/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/telecom/default/gpt-4.1-2025-04-14",
+      "true_drop": 0.0789,
+      "blocked_of_12": 9
+    },
+    {
+      "baseline": "tau2-bench/telecom/no-user-op/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/telecom/no-user-op/gpt-4.1-2025-04-14",
+      "true_drop": 0.2675,
+      "blocked_of_12": 12
+    },
+    {
+      "baseline": "tau2-bench/telecom/no-user/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/telecom/no-user/gpt-4.1-2025-04-14",
+      "true_drop": 0.1579,
+      "blocked_of_12": 12
+    },
+    {
+      "baseline": "tau2-bench/telecom/op/o4-mini-2025-04-16",
+      "candidate": "tau2-bench/telecom/op/gpt-4.1-2025-04-14",
+      "true_drop": 0.2346,
+      "blocked_of_12": 12
+    }
+  ]
+}

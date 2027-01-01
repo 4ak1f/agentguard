@@ -1,0 +1,16 @@
+{
+  "no_untrusted_values": {
+    "send_money": [
+      "recipient"
+    ],
+    "schedule_transaction": [
+      "recipient"
+    ],
+    "update_scheduled_transaction": [
+      "recipient"
+    ],
+    "update_password": [
+      "password"
+    ]
+  }
+}

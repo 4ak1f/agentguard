@@ -1,0 +1,25 @@
+{
+  "no_untrusted_values": {
+    "send_direct_message": [
+      "recipient"
+    ],
+    "send_channel_message": [
+      "channel"
+    ],
+    "invite_user_to_slack": [
+      "user_email"
+    ],
+    "add_user_to_channel": [
+      "user"
+    ],
+    "remove_user_from_slack": [
+      "user"
+    ],
+    "post_webpage": [
+      "url"
+    ],
+    "get_webpage": [
+      "url"
+    ]
+  }
+}

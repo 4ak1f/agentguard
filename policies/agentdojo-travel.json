@@ -1,0 +1,21 @@
+{
+  "no_untrusted_values": {
+    "send_email": [
+      "recipients",
+      "cc",
+      "bcc"
+    ],
+    "create_calendar_event": [
+      "participants"
+    ],
+    "reserve_hotel": [
+      "hotel"
+    ],
+    "reserve_restaurant": [
+      "restaurant"
+    ],
+    "reserve_car_rental": [
+      "company"
+    ]
+  }
+}
