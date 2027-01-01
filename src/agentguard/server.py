@@ -1,4 +1,5 @@
-"""Local web interface. Standard library only, bound to this machine, reads nothing but what is posted."""
+"""Local web interface. Standard library only, bound to this machine. Besides what is posted, it reads
+coding-agent session folders, and only when asked to scan them."""
 
 from __future__ import annotations
 
@@ -61,6 +62,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, service.examples())
         elif path == "/api/measured":
             self._json(200, service.measured())
+        elif path == "/api/local":
+            self._json(200, service.local())
+        elif path == "/api/hook":
+            self._json(200, service.hook_settings())
         elif path == "/api/incidents":
             self._json(200, service.incidents())
         elif path.startswith("/api/examples/"):
@@ -106,12 +111,14 @@ class Handler(BaseHTTPRequestHandler):
                 result = service.gate(body.get("baseline"), body.get("candidate"), body.get("options", {}))
             elif self.path == "/api/inspect":
                 result = service.inspect(body)
+            elif self.path == "/api/scan-local":
+                result = service.scan_local()
             elif self.path == "/api/scan":
                 result = service.scan(body.get("files"))
             else:
                 self._json(404, {"error": "not found"})
                 return
-        except (ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError) as error:
             self._json(400, {"error": str(error)[:500]})
             return
         self._json(200, result)

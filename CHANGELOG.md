@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (2027-01-02)
+
+- The first screen says what AgentGuard is and what to do, in three steps.
+- One button scans the Claude Code, pi and Codex sessions saved on your computer.
+- Shows where session files live, the hook setting to copy, and downloadable sample files.
+
 ## 0.4.0 (2027-01-02)
 
 - New look: a breaker panel. Each kind of rule is a switch that trips on the command you type; press one to try it.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { getIncidents, getMeasured, inspectCommand, readFiles, scanFiles } from "./api.js";
+import { getIncidents, getLocal, getMeasured, inspectCommand, readFiles, scanFiles, scanLocal } from "./api.js";
+import { Protect, Start, Where } from "./Help.jsx";
 import Line from "./Line.jsx";
 import Panel from "./Panel.jsx";
 
@@ -35,7 +36,8 @@ function Head() {
   // The switches keep their last position while the next answer is on its way.
   const findings = answer?.findings || [];
   return (
-    <section aria-label="Try a command">
+    <section id="try" aria-labelledby="try-title">
+      <h2 id="try-title">1. Try a command</h2>
       <div className={`head ${verdict}`}>
         <label htmlFor="command">On the line: a command your agent wants to run</label>
         <input id="command" type="text" value={command} spellCheck="false" autoComplete="off" autoCapitalize="off"
@@ -84,13 +86,16 @@ export default function Guard() {
   const [busy, setBusy] = useState(false);
   const latest = useRef(0);
 
-  useEffect(() => { getMeasured().then(setMeasured, (e) => setProblem(e.message)); }, []);
+  const [local, setLocal] = useState(null);
 
-  const load = async (list) => {
+  useEffect(() => { getMeasured().then(setMeasured, (e) => setProblem(e.message)); }, []);
+  useEffect(() => { getLocal().then((l) => setLocal(l.found), () => setLocal([])); }, []);
+
+  const show = async (work) => {
     const ticket = ++latest.current;
     setBusy(true); setProblem("");
     try {
-      const result = await scanFiles(await readFiles(list));
+      const result = await work();
       if (ticket === latest.current) { setReport(result); setAt(0); setPicked(null); }
     } catch (error) {
       if (ticket === latest.current) setProblem(error.message);
@@ -98,6 +103,8 @@ export default function Guard() {
       if (ticket === latest.current) setBusy(false);
     }
   };
+
+  const load = (list) => show(async () => scanFiles(await readFiles(list)));
 
   const session = report?.sessions[Math.min(at, report.sessions.length - 1)];
   const reel = session ? fromSession(session) : measured && fromMeasured(measured);
@@ -107,29 +114,41 @@ export default function Guard() {
   return (
     <div onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); e.stopPropagation(); if (e.dataTransfer.files.length) load(e.dataTransfer.files); }}>
+      <Start />
       <Head />
+      <h2 id="audit" className="step">2. Check what your agent already did</h2>
+      <div className="own">
+        {local?.length > 0 ? (
+          <>
+            <button className="solid go" onClick={() => show(scanLocal)} disabled={busy}>Scan my sessions</button>
+            <p>Found on this computer: {local.map((f) => `${number(f.sessions)} from ${f.agent}`).join(", ")}. Nothing leaves it.</p>
+          </>
+        ) : local && <p>No saved sessions from Claude Code, pi or Codex were found on this computer. You can still choose files.</p>}
+        <label className="picker">
+          <span>{local?.length ? "Or choose files" : "Choose session files"}</span>
+          <input type="file" multiple accept=".json,.jsonl" onChange={(e) => { load(e.target.files); e.target.value = ""; }} />
+          <small>Claude Code, pi or Codex .jsonl files. They stay on this computer.</small>
+        </label>
+      </div>
+      <Where />
+      {busy && <p role="status">Reading…</p>}
+      {problem && <p className="problem" role="alert">{problem}</p>}
       <section className="audit" aria-label="Audit sessions">
         <div className="tally">
           {report ? (
             <>
               <p className="big">{number(report.totals.deny + report.totals.ask)}</p>
-              <p className="means">calls to look at, out of {number(report.totals.calls)} in {number(report.totals.sessions)} session{report.totals.sessions === 1 ? "" : "s"}. {report.totals.deny} would be stopped.
-                {report.totals.unreadable > 0 && ` ${report.totals.unreadable} file(s) could not be read and were not checked.`}</p>
+              <p className="means">call{report.totals.deny + report.totals.ask === 1 ? "" : "s"} to look at, out of {number(report.totals.calls)} in {number(report.totals.sessions)} session{report.totals.sessions === 1 ? "" : "s"}. {report.totals.deny} would be stopped.
+                {report.totals.unreadable > 0 && ` ${report.totals.unreadable} file(s) could not be read and were not checked.`}
+                {report.found > report.checked && ` These are the newest ${number(report.checked)} of ${number(report.found)} saved files. For all of them run: python -m agentguard scan`}</p>
             </>
           ) : measured && (
             <>
               <p className="big">{measured.marks.length}</p>
-              <p className="means">interruptions in {number(measured.calls)} real tool calls from {number(measured.sessions)} public coding sessions, and none of them denied. The wire shows where they fell.</p>
+              <p className="means">interruptions in {number(measured.calls)} real tool calls from {number(measured.sessions)} public coding sessions, and none of them denied. The wire shows where they fell. This is an example from public sessions, not yours.</p>
             </>
           )}
-          <label className="picker">
-            <span>Audit your own sessions</span>
-            <input type="file" multiple accept=".json,.jsonl" onChange={(e) => { load(e.target.files); e.target.value = ""; }} />
-            <small>Claude Code, pi or Codex .jsonl files. They stay on this computer.</small>
-          </label>
           {report && <button className="solid" onClick={() => { setReport(null); setPicked(null); }}>Back to the measured sessions</button>}
-          {busy && <p role="status">Reading…</p>}
-          {problem && <p className="problem" role="alert">{problem}</p>}
           <div className="detail" aria-live="polite">
             {mark ? (
               <>
@@ -154,6 +173,7 @@ export default function Guard() {
         {reel && <Line total={reel.total} marks={reel.marks} picked={picked} onPick={setPicked}
           label={`${number(reel.total)} tool calls with ${reel.marks.length} trips`} />}
       </section>
+      <Protect />
     </div>
   );
 }

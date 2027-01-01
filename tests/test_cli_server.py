@@ -194,3 +194,11 @@ def test_incidents_ship_with_the_package_and_match_their_claims():
     for item in incidents:
         assert item["url"].startswith("https://github.com/anthropics/claude-code/issues/")
         assert (service.inspect({"command": item["command"]})["verdict"] != "pass") == item["caught"]
+
+
+def test_server_start_endpoints_stay_local(server):
+    assert request(server, "GET", "/api/local")[0] == 200
+    assert b"PreToolUse" in request(server, "GET", "/api/hook")[1]
+    foreign = {**JSON, "Host": "evil.example"}
+    assert request(server, "POST", "/api/scan-local", "{}", foreign)[0] == 403
+    assert request(server, "POST", "/api/scan-local", "{}", {"Content-Type": "text/plain"})[0] == 415

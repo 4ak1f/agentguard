@@ -6,12 +6,15 @@ import json
 from collections.abc import Sequence
 from dataclasses import asdict, replace
 from importlib import resources
+from pathlib import Path
 from typing import Any
 
+from .audit import HOOK_SETTINGS
 from .gate import check_cases, compare
 from .policy import Policy, evaluate
 from .runs import InputError, Run, parse_text
 from .safety import Finding, LoopDetector, inspect_call, redact
+from .sessions import default_folders
 
 SCAN_SESSIONS = 100
 SCAN_CALLS = 3000  # per session, sent to the browser; totals cover everything
@@ -179,3 +182,41 @@ def measured() -> dict[str, Any]:
     path = resources.files("agentguard").joinpath("examples", "measured.json")
     data: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     return data
+
+
+LOCAL_BYTES = 60 * 1024 * 1024
+
+
+def _saved() -> dict[str, list[Path]]:
+    """Session files in the folders coding agents write to."""
+    return {name: sorted(folder.rglob("*.jsonl")) for name, folder in default_folders().items()}
+
+
+def local() -> dict[str, Any]:
+    """Which agents have sessions on this computer. Reads names only."""
+    return {"found": [{"agent": name, "sessions": len(files)} for name, files in _saved().items() if files]}
+
+
+def scan_local() -> dict[str, Any]:
+    """Judge this computer's newest sessions, within limits, and say how many were left out."""
+    files = [file for group in _saved().values() for file in group]
+    if not files:
+        raise InputError("no saved sessions in the Claude Code, pi or Codex folders on this computer")
+    files.sort(key=lambda file: file.stat().st_mtime, reverse=True)
+    picked: list[dict[str, str]] = []
+    size = 0
+    for file in files:
+        if len(picked) >= SCAN_SESSIONS:
+            break
+        length = file.stat().st_size
+        if size + length > LOCAL_BYTES:
+            continue
+        size += length
+        picked.append({"name": file.name, "text": file.read_text(encoding="utf-8", errors="replace")})
+    if not picked:
+        raise InputError("the saved sessions are too large for the page; run: python -m agentguard scan")
+    return {**scan(picked), "found": len(files), "checked": len(picked)}
+
+
+def hook_settings() -> dict[str, str]:
+    return {"settings": json.dumps(HOOK_SETTINGS, indent=2)}

@@ -25,6 +25,8 @@ One tool for the question "is it safe to ship this agent?". ModelSentinel's rele
 
 The interface is a breaker panel, chosen by the owner from five mockups. Steel page `#d9dde4`, ink `#1c2029`, breaker body `#3c4250`, trip red `#c4201a`, hold amber `#ffb000`. Saira Condensed for display, Saira for text. The cursor is a small switch handle.
 
+- The first screen names the three things to do, numbered because they are done in order: try, scan, protect. Help for files opens where the file is asked for.
+- The server reads session folders only on `POST /api/scan-local`, which the localhost Host check and JSON content type keep other sites from calling. It reads the newest 100 files, up to 60 MB, and says how many it left.
 - The typed command sits on a busbar with one breaker per kind of rule (`web/src/breakers.json`, checked against the rules by `tests/test_breakers.py`). A blocking rule throws its breaker down, an asking rule holds it halfway. Pressing a breaker types a command that trips it.
 - The loop rule has no breaker, because one typed command cannot loop. Loops show up in session audits.
 - A session is one wire folded back and forth, with a slanted tick wherever the guard stopped. Without files it shows the measured public sessions as positions only, so no session content ships with the package.

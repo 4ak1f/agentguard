@@ -72,7 +72,7 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   await page.locator(".mark").first().focus();
   await page.keyboard.press("Enter");
   check(`${label}: a mark opens its call`, /Call 1,214/.test(await page.textContent(".detail")), await page.textContent(".detail"));
-  const audit = async (path) => { await page.setInputFiles(".audit .picker input", path); await settle(); };
+  const audit = async (path) => { await page.setInputFiles(".own .picker input", path); await settle(); };
   await audit(file("session.jsonl", [
     { type: "session", id: "s" },
     ...["ls", "rm -rf ~", "git reset --hard", "echo <b>hi</b>"].map((command, i) => ({ type: "message", message: { role: "assistant",
@@ -85,7 +85,21 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   await page.screenshot({ path: join(shots, `${label}-session.png`), fullPage: true });
   await axe("session");
   await audit(file("junk.jsonl", "{not json"));
-  check(`${label}: an unreadable session is explained`, await page.isVisible(".audit .problem") && await page.isVisible("h1"));
+  check(`${label}: an unreadable session is explained`, await page.isVisible("main .problem") && await page.isVisible("h1"));
+
+  await page.click("text=Scan my sessions");
+  await page.waitForFunction(() => /newest|out of/.test(document.querySelector(".tally .means")?.textContent || ""));
+  await settle();
+  check(`${label}: one button scans this computer`, /rm -rf/.test((await page.locator(".mark.deny").first().getAttribute("aria-label")) + (await page.textContent("main"))) || (await page.locator(".mark").count()) > 0);
+  await page.click(".where summary >> nth=0");
+  await page.click(".systems >> text=Windows");
+  check(`${label}: Windows folder is shown`, /%USERPROFILE%\\\.claude\\projects/.test(await page.textContent(".where")), await page.textContent(".where"));
+  await page.click(".systems >> text=Mac or Linux");
+  check(`${label}: Mac folder is shown`, /~\/\.claude\/projects/.test(await page.textContent(".where")));
+  check(`${label}: settings are ready to copy`, /PreToolUse/.test(await page.textContent(".protect pre")));
+  check(`${label}: no sideways scroll with help open`, (await fits()) <= 0, await fits());
+  await page.screenshot({ path: join(shots, `${label}-start.png`), fullPage: true });
+  await axe("help open");
 
   await page.click("nav >> text=Check runs");
   await page.waitForSelector(".deck");
@@ -107,7 +121,7 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   await page.click("text=Reject values that came from a tool");
   await settle();
   check(`${label}: a rule switch rechecks the runs`, (await page.textContent(".count")) !== undefined && !!before);
-  await page.click("summary");
+  await page.click("summary >> text=Edit as JSON");
   await page.fill("textarea", "{nope");
   await page.click("text=Apply rules");
   check(`${label}: bad rules JSON is explained`, /not valid JSON/.test(await page.textContent(".problem")));
@@ -116,8 +130,12 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   await settle();
   check(`${label}: unknown rule is refused`, /unknown policy keys/.test(await page.textContent("main")));
 
+  await page.click("summary >> text=What do I put here?");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("text=Download a sample file")]);
+  check(`${label}: a sample file downloads`, download.suggestedFilename() === "sample-run.json", download.suggestedFilename());
+
   const upload = async (path) => {
-    await page.setInputFiles(".picker input", path);
+    await page.setInputFiles(".intro .picker input", path);
     await settle();
   };
   for (const [name, text] of [["junk.json", "not json"], ["empty.json", ""], ["deep.json", "[".repeat(200000)],

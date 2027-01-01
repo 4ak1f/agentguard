@@ -31,6 +31,8 @@ python -m pip install .
 python -m agentguard serve        # open http://127.0.0.1:8321
 ```
 
+The page that opens walks you through it: try a command, press **Scan my sessions** to check what your agent already did, then copy the setting that protects it from now on. No files to hunt for.
+
 The interface comes built, with two real examples. Node is only needed to change it.
 
 ## Use it with the coding agent you already have

@@ -4,6 +4,7 @@ import Check from "./Check.jsx";
 import Cursor from "./Cursor.jsx";
 import Gate from "./Gate.jsx";
 import Guard from "./Guard.jsx";
+import { Files } from "./Help.jsx";
 
 const STARTER = { max_calls: {}, no_untrusted_values: {} };
 
@@ -109,6 +110,7 @@ export default function App() {
               <button key={x.id} className="solid" onClick={() => openExample(x.id)}>Real example: {x.title}</button>
             ))}
           </div>
+          <Files key={mode} mode={mode} />
           {source && <p className="source"><strong>{source.title}{/[?!.]$/.test(source.title) ? "" : "."}</strong> {source.about} Source: {source.source}</p>}
           {error && <p className="problem" role="alert">{error}</p>}
         </div>}

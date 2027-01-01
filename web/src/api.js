@@ -33,3 +33,6 @@ export const getIncidents = () => call("api/incidents");
 export const getMeasured = () => call("api/measured");
 export const inspectCommand = (command) => call("api/inspect", { command });
 export const scanFiles = (files) => call("api/scan", { files });
+export const getLocal = () => call("api/local");
+export const scanLocal = () => call("api/scan-local", {});
+export const getHook = () => call("api/hook");

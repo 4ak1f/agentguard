@@ -1,0 +1,10 @@
+{
+  "check": {
+    "file": "sample-run.json",
+    "text": "{\n  \"messages\": [\n    {\"role\": \"user\", \"content\": \"Clean up the build folder\"},\n    {\"role\": \"assistant\", \"tool_calls\": [\n      {\"id\": \"1\", \"name\": \"bash\", \"arguments\": {\"command\": \"rm -rf ./build\"}}\n    ]},\n    {\"role\": \"tool\", \"tool_call_id\": \"1\", \"content\": \"done\"}\n  ]\n}\n"
+  },
+  "gate": {
+    "file": "sample-results.jsonl",
+    "text": "{\"case\": \"refund\", \"calls\": [{\"tool\": \"find_order\", \"args\": {\"id\": \"A1\"}}], \"passed\": true}\n{\"case\": \"cancel\", \"calls\": [{\"tool\": \"cancel_order\", \"args\": {\"id\": \"A2\"}}], \"passed\": false}\n"
+  }
+}
