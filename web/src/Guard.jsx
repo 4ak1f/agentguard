@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getIncidents, getMeasured, inspectCommand, readFiles, scanFiles } from "./api.js";
-import Reel from "./Reel.jsx";
+import Line from "./Line.jsx";
+import Panel from "./Panel.jsx";
 
 const WORDS = { pass: "Runs", ask: "Asks you first", deny: "Stopped", "": "" };
 const RULES = {
@@ -12,7 +13,7 @@ const RULES = {
 };
 const number = (n) => n.toLocaleString("en-US");
 
-/* The head the tape runs under: type any command and see what the guard would do with it. */
+/* The line everything feeds: type any command and see what the guard would do with it. */
 function Head() {
   const [command, setCommand] = useState("rm -rf $BUILD_DIR/");
   const [answer, setAnswer] = useState(null);
@@ -31,14 +32,17 @@ function Head() {
   }, [command]);
 
   const verdict = answer?.command === command ? answer.verdict : "";
+  // The switches keep their last position while the next answer is on its way.
+  const findings = answer?.findings || [];
   return (
     <section aria-label="Try a command">
       <div className={`head ${verdict}`}>
-        <label htmlFor="command">An agent wants to run</label>
+        <label htmlFor="command">On the line: a command your agent wants to run</label>
         <input id="command" type="text" value={command} spellCheck="false" autoComplete="off" autoCapitalize="off"
           onChange={(e) => { setCommand(e.target.value); setStory(null); }} />
         <p className="say" role="status"><strong>{WORDS[verdict]}</strong> {verdict === "pass" ? "No built-in rule objects." : verdict ? answer.findings.map((f) => f.message).join("; ") : ""}</p>
       </div>
+      <Panel findings={findings} onTry={(sample) => { setCommand(sample); setStory(null); }} />
       {problem && <p className="problem" role="alert">{problem}</p>}
       <h2 className="lead">Commands from deletions people reported</h2>
       <ul className="reports">
@@ -115,7 +119,7 @@ export default function Guard() {
           ) : measured && (
             <>
               <p className="big">{measured.marks.length}</p>
-              <p className="means">interruptions in {number(measured.calls)} real tool calls from {number(measured.sessions)} public coding sessions, and none of them denied. The reel shows where they fell.</p>
+              <p className="means">interruptions in {number(measured.calls)} real tool calls from {number(measured.sessions)} public coding sessions, and none of them denied. The wire shows where they fell.</p>
             </>
           )}
           <label className="picker">
@@ -123,7 +127,7 @@ export default function Guard() {
             <input type="file" multiple accept=".json,.jsonl" onChange={(e) => { load(e.target.files); e.target.value = ""; }} />
             <small>Claude Code, pi or Codex .jsonl files. They stay on this computer.</small>
           </label>
-          {report && <button className="solid" onClick={() => { setReport(null); setPicked(null); }}>Back to the measured reel</button>}
+          {report && <button className="solid" onClick={() => { setReport(null); setPicked(null); }}>Back to the measured sessions</button>}
           {busy && <p role="status">Reading…</p>}
           {problem && <p className="problem" role="alert">{problem}</p>}
           <div className="detail" aria-live="polite">
@@ -133,7 +137,7 @@ export default function Guard() {
                 <p>{mark.label}</p>
                 {call && <pre tabIndex="0">{call.tool}: {call.text}</pre>}
               </>
-            ) : reel?.marks.length ? <p>Pick a mark on the reel.</p> : <p>Nothing to stop in this one.</p>}
+            ) : reel?.marks.length ? <p>Pick a trip on the wire.</p> : <p>Nothing to stop in this one.</p>}
           </div>
           {report && report.sessions.length > 1 && (
             <ul className="shelf" aria-label="Sessions">
@@ -147,8 +151,8 @@ export default function Guard() {
             </ul>
           )}
         </div>
-        {reel && <Reel total={reel.total} marks={reel.marks} picked={picked} onPick={setPicked}
-          label={`Reel of ${number(reel.total)} tool calls with ${reel.marks.length} marks`} />}
+        {reel && <Line total={reel.total} marks={reel.marks} picked={picked} onPick={setPicked}
+          label={`${number(reel.total)} tool calls with ${reel.marks.length} trips`} />}
       </section>
     </div>
   );

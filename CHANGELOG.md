@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 (2027-01-02)
+
+- New look: a breaker panel. Each kind of rule is a switch that trips on the command you type; press one to try it.
+- Sessions are drawn as a wire with a tick at each stop, and recorded runs as a row of switches.
+
 ## 0.3.0 (2027-01-01)
 
 - Built-in safety rules that need no policy file: destructive shell, PowerShell and cmd commands, destructive scripts the agent writes, secrets in arguments, loops.

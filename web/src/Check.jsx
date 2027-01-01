@@ -131,15 +131,15 @@ export default function Check({ result, policy, setPolicy }) {
         <div className="side">
           <Rules tool={call?.tool} policy={policy} setPolicy={setPolicy} />
           <section aria-label="Runs">
-            <h2>Shelf</h2>
-            <button className="filter" aria-pressed={onlyBroken} onClick={() => setOnlyBroken(!onlyBroken)}>Broken tapes only</button>
+            <h2>Runs</h2>
+            <button className="filter" aria-pressed={onlyBroken} onClick={() => setOnlyBroken(!onlyBroken)}>Tripped runs only</button>
             <ul className="shelf">
               {result.runs.map((r, i) => (onlyBroken && !r.violations.length) ? null : (
                 <li key={i}>
                   <button aria-current={i === at} onClick={() => load(i)}>
                     <span>{name(r)}</span>
                     <MiniTape run={r} />
-                    <span className="verdict">{r.violations.length ? "broken" : "clean"}</span>
+                    <span className="verdict">{r.violations.length ? "tripped" : "clean"}</span>
                   </button>
                 </li>
               ))}

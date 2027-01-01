@@ -94,7 +94,7 @@ export default function App() {
         {mode === "guard" && <Guard />}
         {mode !== "guard" && <div className="intro">
           <p className="lede">{mode === "check"
-            ? "Play back what your agent did. The tape snaps where a rule would have stopped it."
+            ? "Play back what your agent did. A switch trips where a rule would have stopped it."
             : "Compare the agent you run today with the one you want to ship."}</p>
           <div className="loaders">
             {mode === "check"
@@ -114,7 +114,7 @@ export default function App() {
         </div>}
         {mode === "check" && checked && <Check key={checked.key} result={checked.result} policy={policy} setPolicy={setPolicy} />}
         {mode === "gate" && gated && <Gate key={gated.key} result={gated.result} />}
-        {busy && <p className="busy" role="status">Winding the tape…</p>}
+        {busy && <p className="busy" role="status">Reading…</p>}
       </main>
     </div>
   );

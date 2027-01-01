@@ -6,9 +6,9 @@ AgentGuard reads the tool calls an AI agent made, flags the ones that break your
 they run in a live agent, and stops a release when the agent has got worse. No model, API key or runtime
 dependency.
 
-![A recorded run drawn as a tape that snaps where a rule is broken](docs/images/check.png)
+![A recorded run drawn as a row of switches, with one tripped where a rule is broken](docs/images/check.png)
 
-![The first view: a command is judged as you type it, and a reel shows where 88,149 real calls were interrupted](docs/images/agent.png)
+![The first view: a command is judged as you type it, a breaker trips for the rule it breaks, and a wire shows where 88,149 real calls were interrupted](docs/images/agent.png)
 
 ## What it does on real data
 

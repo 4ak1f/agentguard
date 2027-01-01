@@ -54,6 +54,18 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   }
   await type('<img src=x onerror=alert(1)> ; rm -rf /' + "a".repeat(3000));
   check(`${label}: hostile long command stays text`, (await page.locator("main img").count()) === 0 && (await fits()) <= 0, await fits());
+  const thrown = () => page.$$eval(".panel li.deny .what, .panel li.ask .what", (els) => els.map((e) => e.textContent).join());
+  for (const [command, want] of [["rm -rf ~", "File delete"], ["git push -f", "Git history"], ["ls", ""]]) {
+    await type(command);
+    check(`${label}: "${command}" throws [${want}]`, (await thrown()) === want, await thrown());
+  }
+  for (let i = 0; i < 8; i++) {
+    await page.locator(".panel button").nth(i).click();
+    await page.waitForTimeout(500);
+    const name = await page.locator(".panel .what").nth(i).textContent();
+    check(`${label}: pressing ${name} throws it`, (await thrown()) === name, await thrown());
+  }
+  await page.screenshot({ path: join(shots, `${label}-panel.png`) });
   await page.click(".reports button >> text=gradlew");
   await page.waitForTimeout(500);
   check(`${label}: the miss is shown as a miss`, (await verdict()) === "Runs" && /needs a sandbox/.test(await page.textContent(".story")));
@@ -131,7 +143,7 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   check(`${label}: 3000-call run renders (${Date.now() - started} ms)`, (await fits()) <= 0, await fits());
 
   await upload(file("nocalls.json", JSON.stringify({ messages: [{ role: "assistant", content: "hello" }] })));
-  check(`${label}: run with no calls says so`, await page.isVisible("text=Blank tape"));
+  check(`${label}: run with no calls says so`, await page.isVisible("text=No load"));
 
   await page.click("nav >> text=Release gate");
   await page.waitForSelector(".seismo", { timeout: 30000 });

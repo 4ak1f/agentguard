@@ -21,6 +21,12 @@ One tool for the question "is it safe to ship this agent?". ModelSentinel's rele
   plus cases that must never fail. One flaky case is reported, not blocking.
 - Policies used for evaluation are written from tool signatures, not from the attack goals.
 
-## Your agent view (0.3)
+## Breaker panel (0.4)
 
-The first view has two objects. The head is a strip of tape across the page where any command can be typed; the verdict stamps under it with no animation on typing. The reel winds every call of a session into one spiral, and a mark sticks out wherever the guard stopped. Without files it shows the measured public sessions as positions only, so no session content ships with the package. The reel draws itself once when it loads and stays still after that; reduced motion removes the draw.
+The interface is a breaker panel, chosen by the owner from five mockups. Steel page `#d9dde4`, ink `#1c2029`, breaker body `#3c4250`, trip red `#c4201a`, hold amber `#ffb000`. Saira Condensed for display, Saira for text. The cursor is a small switch handle.
+
+- The typed command sits on a busbar with one breaker per kind of rule (`web/src/breakers.json`, checked against the rules by `tests/test_breakers.py`). A blocking rule throws its breaker down, an asking rule holds it halfway. Pressing a breaker types a command that trips it.
+- The loop rule has no breaker, because one typed command cannot loop. Loops show up in session audits.
+- A session is one wire folded back and forth, with a slanted tick wherever the guard stopped. Without files it shows the measured public sessions as positions only, so no session content ships with the package.
+- In "Check runs" each call is a switch on the same busbar, thrown where a rule is broken.
+- Handles move with a short spring. The wire draws once. Reduced motion removes both.
