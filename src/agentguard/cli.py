@@ -9,7 +9,7 @@ from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 
-from . import service
+from . import audit, service
 from .policy import Policy, evaluate, learn
 from .runs import InputError, Run, load_runs
 from .trace import Call, Trace
@@ -108,6 +108,22 @@ def _gate(args: argparse.Namespace) -> int:
     return 1 if result["blocked"] else 0
 
 
+def _scan(args: argparse.Namespace) -> int:
+    report = audit.scan(args.paths)
+    for found in report["findings"][: args.show]:
+        print(f"[{found['severity']}] {Path(found['file']).name} step {found['step']}: {found['message']}")
+        print(f"    {found['tool']}: {found['call']}")
+    if len(report["findings"]) > args.show:
+        print(f"... {len(report['findings']) - args.show} more (use --json for all)")
+    print(f"{report['sessions']} sessions, {report['calls']} tool calls, {len(report['findings'])} findings")
+    for rule, count in sorted(report["rules"].items(), key=lambda item: -item[1]):
+        print(f"  {rule}: {count}")
+    if report["unreadable"]:
+        print(f"{report['unreadable']} file(s) could not be read and were not checked")
+    _write(args.json, report)
+    return 1 if report["findings"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agentguard")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -139,8 +155,25 @@ def main(argv: list[str] | None = None) -> int:
 
     p_serve = sub.add_parser("serve", help="open the interface on this machine")
     p_serve.add_argument("--port", type=int, default=8321)
+    p_scan = sub.add_parser("scan", help="audit Claude Code, pi or Codex sessions with built-in rules")
+    p_scan.add_argument("paths", nargs="*", help="default: the session folders on this machine")
+    p_scan.add_argument("--show", type=int, default=20, help="findings to print")
+    p_scan.add_argument("--json", help="write a full report")
+
+    p_hook = sub.add_parser("hook", help="check one call before a coding agent runs it")
+    p_hook.add_argument("--print-settings", action="store_true", help="show the Claude Code settings to add")
     args = parser.parse_args(argv)
     try:
+        if args.command == "scan":
+            return _scan(args)
+        if args.command == "hook":
+            if args.print_settings:
+                print(json.dumps(audit.HOOK_SETTINGS, indent=2))
+                return 0
+            answer = audit.hook_answer(sys.stdin.read())
+            if answer:
+                print(json.dumps(answer))
+            return 0
         if args.command == "check":
             return _check(args)
         if args.command == "gate":

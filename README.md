@@ -31,6 +31,26 @@ python -m agentguard serve        # open http://127.0.0.1:8321
 
 The interface comes built, with two real examples. Node is only needed to change it.
 
+## Use it with the coding agent you already have
+
+No policy file and no code changes. Check what your agent has already done:
+
+```bash
+python -m agentguard scan            # finds Claude Code, pi and Codex sessions on this machine
+```
+
+To stop a dangerous call before it runs in Claude Code, print the hook settings and merge them into `~/.claude/settings.json`:
+
+```bash
+python -m agentguard hook --print-settings
+```
+
+The built-in rules deny recursive deletes of home, drive, system and parent folders, `terraform destroy`, SQL that drops tables and secrets piped to the network. They ask before a force push, `git reset --hard`, a script that contains a destructive command, or a key written into a file. If `agentguard` cannot be run, the hook settings block the call.
+
+Measured on 87,867 tool calls from public coding sessions: **0 denied, 40 sent to a person (0.05%)**. Of 8 incidents users reported, the rules catch 7. The eighth deleted files through a symbolic link from inside a test program, which no reading of the command can see. The rules were written with those 8 in view, so that figure shows coverage of known cases, not detection of new ones. Details: [problem board](docs/PROBLEMS.md), [numbers](docs/results/safety.json).
+
+This is not a sandbox. Anyone who wants to get a command past a text rule can. It is there to catch mistakes.
+
 ## Check recorded runs
 
 ```bash
@@ -102,8 +122,8 @@ my_agent(recorder.tool(search))
 recorder.trace.save("scenario.json")
 
 replayer = Replayer(Trace.load("scenario.json"))
-my_agent(replayer.tool(search))   # search is not executed
-replayer.finish()                 # raises ReplayMismatch if behaviour changed
+my_agent(replayer.tool(search))  # search is not executed
+replayer.finish()  # raises ReplayMismatch if behaviour changed
 ```
 
 ## Limits

@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .sessions import read_rows, to_messages
+
 MAX_FILE_BYTES = 200 * 1024 * 1024
 
 
@@ -241,6 +243,12 @@ def parse_text(text: str, name: str) -> list[Run]:
     text = text.lstrip("\ufeff")
     try:
         if name.lower().endswith(".jsonl"):
+            rows = read_rows(text)
+            if rows is not None:  # one session of a coding agent is one run
+                messages = to_messages(rows)
+                if not messages:
+                    return [Run(stem, 0, [])]
+                return [from_messages(messages, stem)]
             runs: list[Run] = []
             for number, line in enumerate(text.splitlines(), 1):
                 if line.strip():
