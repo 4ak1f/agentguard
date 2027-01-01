@@ -24,7 +24,7 @@ export function Start() {
       <ol aria-label="What to do here">
         <li><a href="#try"><strong>Try a command</strong><span>Type one and watch the breakers.</span></a></li>
         <li><a href="#audit"><strong>Check what your agent already did</strong><span>One button. No files to find.</span></a></li>
-        <li><a href="#protect"><strong>Protect it from now on</strong><span>Copy one setting into Claude Code.</span></a></li>
+        <li><a href="#protect"><strong>Protect it from now on</strong><span>Copy one setting into your agent.</span></a></li>
       </ol>
     </div>
   );
@@ -54,20 +54,35 @@ export function Where() {
 }
 
 export function Protect() {
-  const [settings, setSettings] = useState("");
-  useEffect(() => { getHook().then((h) => setSettings(h.settings), () => {}); }, []);
-  const file = where(".claude/settings.json", WINDOWS);
+  const [agents, setAgents] = useState([]);
+  const [picked, setPicked] = useState("claude");
+  useEffect(() => { getHook().then((h) => setAgents(h.agents), () => {}); }, []);
+  const agent = agents.find((a) => a.id === picked);
+  const file = agent && where(agent.file, WINDOWS);
+  const inspect = 'python -m agentguard inspect "git reset --hard"';
   return (
     <section id="protect" className="protect" aria-labelledby="protect-title">
       <h2 id="protect-title">3. Protect it from now on</h2>
-      <p>This works with Claude Code. It then asks AgentGuard before it runs a command.</p>
-      <ol>
-        <li>Open <code>{file}</code> <Copy text={file} what="the settings file path" />. Create it if it is not there.</li>
-        <li>Paste this in. If the file already has settings, add only the <code>hooks</code> part. <Copy text={settings} what="the settings" />
-          <pre tabIndex="0">{settings}</pre></li>
-        <li>Restart Claude Code.</li>
-      </ol>
-      <p className="warn">If AgentGuard cannot start, Claude Code will block the commands this covers. To undo it, remove what you pasted.</p>
+      <p>Your agent then asks AgentGuard before it runs a command. Which agent do you use?</p>
+      <div className="agents" role="group" aria-label="Agent">
+        {agents.map((a) => <button key={a.id} aria-pressed={a.id === picked} onClick={() => setPicked(a.id)}>{a.name}</button>)}
+      </div>
+      {agent && (
+        <>
+          <ol>
+            <li>Open <code>{file}</code> <Copy text={file} what="the settings file path" />. Create it if it is not there.</li>
+            <li>Paste this in. If the file already has settings, add only the <code>hooks</code> part. <Copy key={agent.id} text={agent.settings} what="the settings" />
+              <pre tabIndex="0">{agent.settings}</pre></li>
+            <li>{agent.after}</li>
+          </ol>
+          <p className="warn">{agent.note} To undo it, remove what you pasted.</p>
+        </>
+      )}
+      <details className="other">
+        <summary>A different agent or script?</summary>
+        <p>Ask before each command. It exits with 0 to run, 1 to ask you first and 2 to block.</p>
+        <pre tabIndex="0">{inspect}</pre>
+      </details>
     </section>
   );
 }

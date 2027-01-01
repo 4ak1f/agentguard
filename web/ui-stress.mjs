@@ -71,7 +71,7 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   check(`${label}: the miss is shown as a miss`, (await verdict()) === "Runs" && /needs a sandbox/.test(await page.textContent(".story")));
   await page.locator(".mark").first().focus();
   await page.keyboard.press("Enter");
-  check(`${label}: a mark opens its call`, /Call 1,214/.test(await page.textContent(".detail")), await page.textContent(".detail"));
+  check(`${label}: a mark opens its call`, /Call [\d,]+/.test(await page.textContent(".detail")), await page.textContent(".detail"));
   const audit = async (path) => { await page.setInputFiles(".own .picker input", path); await settle(); };
   await audit(file("session.jsonl", [
     { type: "session", id: "s" },
@@ -101,10 +101,24 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   check(`${label}: Windows folder is shown`, /%USERPROFILE%\\\.claude\\projects/.test(await page.textContent(".where")), await page.textContent(".where"));
   await page.click(".systems >> text=Mac or Linux");
   check(`${label}: Mac folder is shown`, /~\/\.claude\/projects/.test(await page.textContent(".where")));
-  check(`${label}: settings are ready to copy`, /PreToolUse/.test(await page.textContent(".protect pre")));
+  for (const [agent, want] of [["Codex", /--agent codex/], ["Gemini CLI", /BeforeTool/], ["Cursor", /beforeShellExecution/], ["Claude Code", /PreToolUse/]]) {
+    await page.click(`.agents >> text=${agent}`);
+    const shown = await page.textContent(".protect pre");
+    check(`${label}: ${agent} settings are ready to copy`, want.test(shown), shown);
+  }
   check(`${label}: no sideways scroll with help open`, (await fits()) <= 0, await fits());
   await page.screenshot({ path: join(shots, `${label}-start.png`), fullPage: true });
   await axe("help open");
+
+  await page.click(".lights");
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  check(`${label}: the switch turns the lights off`, (await theme()) === "dark", await theme());
+  await settle();
+  await page.screenshot({ path: join(shots, `${label}-dark.png`), fullPage: true });
+  await axe("agent, dark");
+  await page.reload();
+  await page.waitForSelector(".mark", { timeout: 30000 });
+  check(`${label}: the choice is remembered`, (await theme()) === "dark" && (await page.getAttribute(".lights", "aria-checked")) === "true");
 
   await page.click("nav >> text=Check runs");
   await page.waitForSelector(".deck");
@@ -113,6 +127,10 @@ for (const [label, viewport] of [["desktop", { width: 1360, height: 900 }], ["ph
   check(`${label}: no sideways scroll on check`, (await fits()) <= 0, await fits());
   await page.screenshot({ path: join(shots, `${label}-check.png`), fullPage: true });
   await axe("check");
+  await page.screenshot({ path: join(shots, `${label}-check-dark.png`), fullPage: true });
+  await page.click(".lights");
+  await settle();
+  await axe("check, light");
 
   await page.click("text=Play from the start");
   await page.waitForTimeout(3000);

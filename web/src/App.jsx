@@ -5,6 +5,7 @@ import Cursor from "./Cursor.jsx";
 import Gate from "./Gate.jsx";
 import Guard from "./Guard.jsx";
 import { Files } from "./Help.jsx";
+import Lights from "./Lights.jsx";
 
 const STARTER = { max_calls: {}, no_untrusted_values: {} };
 
@@ -90,6 +91,7 @@ export default function App() {
           <button aria-pressed={mode === "check"} onClick={() => switchTo("check")}>Check runs</button>
           <button aria-pressed={mode === "gate"} onClick={() => switchTo("gate")}>Release gate</button>
         </nav>
+        <Lights />
       </header>
       <main aria-busy={busy}>
         {mode === "guard" && <Guard />}
