@@ -32,3 +32,9 @@ The interface is a breaker panel, chosen by the owner from five mockups. Steel p
 - A session is one wire folded back and forth, with a slanted tick wherever the guard stopped. Without files it shows the measured public sessions as positions only, so no session content ships with the package.
 - In "Check runs" each call is a switch on the same busbar, thrown where a rule is broken.
 - Handles move with a short spring. The wire draws once. Reduced motion removes both.
+
+## Dark and edge cases (0.6)
+
+- The switch in the header is a small wall switch. It follows the computer's setting until pressed, then remembers. In the dark, breaker bodies and handles are lightened so they still stand out from the wall.
+- Agents differ in what a hook may answer. Only Claude Code gets "ask"; Codex, Gemini CLI and Cursor get "deny", because their "ask" is missing or reported unreliable.
+- Rules were widened from public reports, then narrowed against 88,149 recorded calls: restoring named files, removing worktrees under `/tmp` and `git branch -D` are left alone.

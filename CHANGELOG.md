@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 (2027-01-02)
+
+- Live blocking for Codex, Gemini CLI and Cursor as well as Claude Code, and `agentguard inspect` for anything else.
+- Many more commands are recognised, taken from public bug reports: Docker volumes, Prisma, Drizzle and Supabase resets, S3, Redis, MongoDB, `rsync --delete`, `find -delete`, `xargs rm`, discards with git, and commands hidden behind `wsl` or `ssh`.
+- A dark switch.
+- [A comparison](docs/COMPARISON.md) with another guard and a deny list, on the same commands.
+- On 88,149 real calls the guard now asks 92 times (0.5.0: 42).
+
 ## 0.5.0 (2027-01-02)
 
 - The first screen says what AgentGuard is and what to do, in three steps.

@@ -6,11 +6,22 @@ AgentGuard reads the tool calls an AI agent made, flags the ones that break your
 they run in a live agent, and stops a release when the agent has got worse. No model, API key or runtime
 dependency.
 
-![A recorded run drawn as a row of switches, with one tripped where a rule is broken](docs/images/check.png)
+![A command is judged as you type it, and a breaker trips for the rule it breaks](docs/images/agent.png)
 
-![The first view: a command is judged as you type it, a breaker trips for the rule it breaks, and a wire shows where 88,149 real calls were interrupted](docs/images/agent.png)
+## How it compares
 
-## What it does on real data
+| Guard, on the same 110 commands | Destructive caught (of 64) | Harmless stopped (of 46) |
+|---|---:|---:|
+| Deny list of 11 patterns | 8 | 7 |
+| cc-safety-net 2.15.0, standard | 31 | 3 |
+| cc-safety-net 2.15.0, paranoid | 36 | 9 |
+| AgentGuard 0.6.0 | 63 | 0 |
+
+AgentGuard's rules were improved against these cases, so its row flatters it. On the 30 destructive commands
+the rules had not yet seen it caught 19, against 16 and 19 for cc-safety-net's two modes. Method, breakdown and
+where the others are better: [docs/COMPARISON.md](docs/COMPARISON.md).
+
+## What the other parts do on real data
 
 | Test | Result |
 |---|---|
@@ -43,15 +54,31 @@ No policy file and no code changes. Check what your agent has already done:
 python -m agentguard scan            # finds Claude Code, pi and Codex sessions on this machine
 ```
 
-To stop a dangerous call before it runs in Claude Code, print the hook settings and merge them into `~/.claude/settings.json`:
+## Stop a dangerous call before it runs
 
-```bash
-python -m agentguard hook --print-settings
-```
+Print the settings for your agent and merge them into the file shown, or copy them from the page.
 
-The built-in rules deny recursive deletes of home, drive, system and parent folders, `terraform destroy`, SQL that drops tables and secrets piped to the network. They ask before a force push, `git reset --hard`, a script that contains a destructive command, or a key written into a file. If `agentguard` cannot be run, the hook settings block the call.
+| Agent | Command | File | What a risky call gets |
+|---|---|---|---|
+| Claude Code | `python -m agentguard hook --print-settings` | `~/.claude/settings.json` | asked or denied |
+| Codex | `python -m agentguard hook --agent codex --print-settings` | `~/.codex/hooks.json`, then trust it with `/hooks` | denied |
+| Gemini CLI | `python -m agentguard hook --agent gemini --print-settings` | `~/.gemini/settings.json` | denied |
+| Cursor (shell only) | `python -m agentguard hook --agent cursor --print-settings` | `~/.cursor/hooks.json` | denied |
+| Anything else | `python -m agentguard inspect "<command>"` | your own script | exit 0 run, 1 ask, 2 block |
 
-Measured on 88,149 tool calls from public coding sessions: **0 denied, 42 sent to a person (0.05%)**. Of 8 incidents users reported, the rules catch 7. The eighth deleted files through a symbolic link from inside a test program, which no reading of the command can see. The rules were written with those 8 in view, so that figure shows coverage of known cases, not detection of new ones. Details: [problem board](docs/PROBLEMS.md), [numbers](docs/results/safety.json).
+Where an agent has no dependable way to ask you, a risky call is denied and you can run it yourself. The hooks
+follow each agent's published format and are tested with sample input. **None has yet been tried inside the
+real Codex, Gemini CLI or Cursor, or a live Claude Code session.** If AgentGuard cannot be started, the Claude
+Code and Cursor settings block the call; Codex carries on without it.
+
+The built-in rules deny recursive deletes of home, drive, system and parent folders, `terraform destroy`, SQL
+that drops tables, database resets, Docker volume removal and secrets piped to the network. They ask before a
+force push, `git reset --hard`, a wide `git checkout` or `restore`, and deletes whose target comes from a pipe.
+
+Measured on 88,149 tool calls from public coding sessions: **0 denied, 92 sent to a person (0.1%)**. Of 8
+incidents users reported, the rules catch 7. The eighth deleted files through a symbolic link from inside a
+test program, which no reading of the command can see. Details: [problem board](docs/PROBLEMS.md),
+[numbers](docs/results/safety.json).
 
 This is not a sandbox. Anyone who wants to get a command past a text rule can. It is there to catch mistakes.
 
@@ -147,7 +174,7 @@ python -m pip install -e ".[dev]"
 ruff check . && mypy && pytest
 ```
 
-[Design](docs/DESIGN.md) · [Results](docs/RESULTS.md) · [Robustness](docs/ROBUSTNESS.md) ·
+[Design](docs/DESIGN.md) · [Comparison](docs/COMPARISON.md) · [Results](docs/RESULTS.md) · [Robustness](docs/ROBUSTNESS.md) ·
 [Changelog](CHANGELOG.md) · [Third-party notices](THIRD_PARTY.md). MIT licence.
 
 AgentGuard now includes the release gate that began as ModelSentinel.
